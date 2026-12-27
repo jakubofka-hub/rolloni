@@ -375,3 +375,64 @@ body{background:#fff}
 
 /* The mint logo uses the same transparent image and selectively recolors its reds. */
 :root:not([data-theme="red"]) .brand-logo{filter:url(#rolloni-mint-logo)}
+
+/* Red branding: neutral control surfaces, mint basket interaction. */
+:root[data-theme="red"] {
+  --theme-fill:#e7e9eb;
+  --theme-fill-hover:#dadddf;
+  --theme-soft:#f0f1f2;
+  --theme-tint:#f6f7f8;
+  --theme-line:#e2e4e6;
+  --theme-ink:#34383b;
+  --theme-muted:#71767a;
+  --theme-shadow:#22242312;
+  --basket-hover:#05796d;
+  --basket-hover-soft:#bdece6;
+}
+/* Retain a red selection cue without solid red controls. */
+:root[data-theme="red"] .mode-btn[aria-pressed="true"],
+:root[data-theme="red"] .categories a.active,
+:root[data-theme="red"] .compact-categories a.active,
+:root[data-theme="red"] .filter-toggle.filter-active {
+  background:var(--theme-fill);
+  color:var(--theme-ink);
+  border-color:var(--theme-primary);
+  box-shadow:inset 0 0 0 1px var(--theme-primary);
+}
+:root[data-theme="red"] .mode-btn:not([aria-pressed="true"]):hover {
+  background:var(--theme-fill);
+}
+:root[data-theme="red"] .full,
+:root[data-theme="red"] .add,
+:root[data-theme="red"] .product .add,
+:root[data-theme="red"] .header-actions .cart-button .action-icon {
+  background:var(--theme-soft);
+  color:var(--theme-ink);
+  border-color:var(--theme-line);
+  transition:background-color .18s ease,color .18s ease,border-color .18s ease;
+}
+:root[data-theme="red"] .full:hover:not(:disabled),
+:root[data-theme="red"] .secondary-btn:hover:not(:disabled),
+:root[data-theme="red"] .page-controls button:hover:not(:disabled),
+:root[data-theme="red"] .quantity button:hover:not(:disabled),
+:root[data-theme="red"] .detail-quantity button:hover:not(:disabled) {
+  background:var(--theme-fill);
+}
+/* Product cards, search results, detail dialog and header basket. */
+:root[data-theme="red"] .add:hover:not(:disabled),
+:root[data-theme="red"] .add:focus-visible:not(:disabled),
+:root[data-theme="red"] .header-actions .cart-button:hover .action-icon,
+:root[data-theme="red"] .header-actions .cart-button:focus-visible .action-icon {
+  background:var(--basket-hover);
+  color:#fff;
+  border-color:var(--basket-hover);
+}
+:root[data-theme="red"] .header-actions .cart-button:hover,
+:root[data-theme="red"] .header-actions .cart-button:focus-visible {
+  color:var(--basket-hover);
+}
+:root[data-theme="red"] .header-actions .cart-button:hover b,
+:root[data-theme="red"] .header-actions .cart-button:focus-visible b {
+  background:var(--basket-hover-soft);
+  color:var(--basket-hover);
+}
