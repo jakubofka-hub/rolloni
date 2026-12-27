@@ -126,8 +126,8 @@ refreshHeader();updateCart();
  settle();auto();
 })();
 /* Product details. Recipe and nutrition data are sample content only. */
-const productDialog=document.getElementById('productDialog'),detailPanel=document.getElementById('detailPanel');
-let detailKey=null,detailCount=1,detailTab='ingredients',detailReturn=null,previousOverflow='';
+const productDialog=document.getElementById('productDialog'),detailScroll=document.getElementById('detailScroll');
+let detailKey=null,detailCount=1,detailReturn=null,previousOverflow='';
 function toggleFavorite(key){
  if(!items.has(key))return;
  const active=!favorites.includes(key);
@@ -137,20 +137,35 @@ function toggleFavorite(key){
  if(detailKey===key&&productDialog.open)paintFavorite(document.getElementById('detailFavorite'),active);if(searchMode==='favorites')renderSearch();
 }
 function paintFavorite(b,active){b.classList.toggle('selected',active);b.setAttribute('aria-pressed',String(active));b.textContent=active?'♥':'♡'}
-function renderDetailTab(tab){
- detailTab=tab;const p=items.get(detailKey),m=p[6],recipe=[m.ingredients||p[2],m.allergens],sample=[m.weight,m.energy];
- const activeTab=document.querySelector('[data-detail-tab="'+tab+'"]');
- document.querySelectorAll('[data-detail-tab]').forEach(b=>{b.setAttribute('aria-selected',String(b===activeTab));b.tabIndex=b===activeTab?0:-1});
- detailPanel.setAttribute('aria-labelledby',activeTab.id);
+// Generic ingredient photographs are matched only to ingredients with known names.
+// An unrecognised ingredient is shown as text, never with an unrelated photograph.
+const ingredientPhotos=new Map(Object.entries({
+ 'ryz':0,'nori':1,'losos':2,'krewetka':3,'krewetki':3,'awokado':4,'serek kremowy':5,'serek philadelphia':5,'ser philadelphia':5,'ogorek':6,'tunczyk':7,'sos sojowy':8,'marynowany imbir':9,'imbir':9,'wasabi':10,'edamame':11,'sezam':12,'wodorosty wakame':13,'wakame':13,'kurczak':14,'surimi':15
+}));
+function ingredientArt(name){const normalized=name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ł/g,'l').trim(),i=ingredientPhotos.get(normalized);
+ return i===undefined?'':'<span class="ingredient-art" aria-hidden="true" style="--sprite-x:'+((i%4)*100/3)+'%;--sprite-y:'+(Math.floor(i/4)*100/3)+'%"></span>';
+}
+function detailRail(id,body){
+ return '<div class="detail-rail"><button class="rail-arrow rail-prev" type="button" aria-label="Przewiń w lewo" aria-controls="'+id+'" hidden>‹</button><div class="rail-items" id="'+id+'" tabindex="0">'+body+'</div><button class="rail-arrow rail-next" type="button" aria-label="Przewiń w prawo" aria-controls="'+id+'" hidden>›</button></div>';
+}
+function setupDetailRails(){
+ detailScroll.querySelectorAll('.detail-rail').forEach(rail=>{
+  const track=rail.querySelector('.rail-items'),prev=rail.querySelector('.rail-prev'),next=rail.querySelector('.rail-next');
+  const update=()=>{const max=track.scrollWidth-track.clientWidth,overflow=max>2;prev.hidden=!overflow;next.hidden=!overflow;prev.disabled=track.scrollLeft<=2;next.disabled=track.scrollLeft>=max-2};
+  prev.onclick=()=>track.scrollBy({left:-Math.max(100,track.clientWidth*.75),behavior:'smooth'});
+  next.onclick=()=>track.scrollBy({left:Math.max(100,track.clientWidth*.75),behavior:'smooth'});
+  track.addEventListener('scroll',update,{passive:true});rail.updateArrows=update;update();
+ });
+}
+window.addEventListener('resize',()=>{if(productDialog.open)detailScroll.querySelectorAll('.detail-rail').forEach(rail=>rail.updateArrows?.())});
+function renderDetailSections(p){
+ const m=p[6],ingredients=(m.ingredients||p[2]||'').split(',').map(x=>x.trim()).filter(Boolean),allergens=(m.allergens||'').split(',').map(x=>x.trim()).filter(Boolean);
  const demo=m.verified?'':'<p class="detail-disclaimer">Dane demonstracyjne — wymagają potwierdzenia na podstawie receptury.</p>';
- if(tab==='ingredients'){
-  detailPanel.innerHTML='<div class="ingredient-list">'+recipe[0].split(',').map(x=>'<span class="ingredient-chip">'+esc(x.trim())+'</span>').join('')+'</div>'+demo;
- }else if(tab==='nutrition'){
-  const kcalMatch=sample[1]?.match(/^(\d+) kcal/),energy=kcalMatch?Number(kcalMatch[1]):null,basis=sample[1]?.includes('100 ml')?'100 ml':'100 g';
-  detailPanel.innerHTML='<div class="nutrition-head">Na '+basis+'</div><dl class="nutrition-list"><div><dt>Wartość energetyczna</dt><dd>'+(energy===null?'—':Math.round(energy*4.184)+' kJ / '+energy+' kcal')+'</dd></div><div><dt>Białko</dt><dd>'+esc(m.protein||'—')+'</dd></div><div><dt>Tłuszcz</dt><dd>'+esc(m.fat||'—')+'</dd></div><div><dt>Węglowodany</dt><dd>'+esc(m.carbs||'—')+'</dd></div><div><dt>Sól</dt><dd>'+esc(m.salt||'—')+'</dd></div></dl>'+demo;
- }else{
-  detailPanel.innerHTML='<p class="allergen-intro">'+(m.verified?'Alergeny':'Potencjalne alergeny w przykładowej recepturze')+'</p>'+(recipe[1]?'<div class="allergen-list">'+recipe[1].split(',').map(x=>'<span class="allergen-chip">'+esc(x.trim())+'</span>').join('')+'</div>':'<p class="muted">Lista nie została jeszcze uzupełniona.</p>')+(m.verified&&recipe[1]?'':'<p class="detail-disclaimer">Nie należy traktować tej informacji jako zapewnienia o braku alergenów. Przed zamówieniem zapytaj obsługę.</p>');
- }
+ document.getElementById('detailIngredients').innerHTML=ingredients.length?detailRail('ingredientRail',ingredients.map(name=>{const art=ingredientArt(name);return '<div class="ingredient-card'+(art?'':' ingredient-text-only')+'">'+art+'<span>'+esc(name)+'</span></div>'}).join(''))+demo:'<p class="detail-missing">Nie podano składu.</p>'+demo;
+ const rawEnergy=m.energy||'',energyMatch=rawEnergy.match(/(\d+(?:[.,]\d+)?)\s*kcal/i),basis=rawEnergy.match(/100\s*(ml|g)\b/i),energy=energyMatch?energyMatch[1]+' kcal':rawEnergy||'—';
+ const entries=[['Kalorie',energy],['Białko',m.protein||'—'],['Tłuszcz',m.fat||'—'],['Węglowodany',m.carbs||'—'],['Sól',m.salt||'—']];
+ document.getElementById('detailNutrition').innerHTML=(basis?'<p class="nutrition-head">Na 100 '+esc(basis[1])+' produktu</p>':'')+'<dl class="nutrition-tiles">'+entries.map(([label,value])=>'<div><dt>'+esc(label)+'</dt><dd>'+esc(value)+'</dd></div>').join('')+'</dl>';
+ document.getElementById('detailAllergens').innerHTML=(!m.verified&&allergens.length?'<p class="detail-missing">Potencjalne alergeny w przykładowej recepturze.</p>':'')+(allergens.length?'<div class="allergen-list">'+allergens.map(name=>'<span class="allergen-chip">'+esc(name)+'</span>').join('')+'</div>':'<p class="detail-missing">Lista nie została jeszcze uzupełniona.</p>')+(m.verified&&allergens.length?'':'<p class="detail-disclaimer">Nie należy traktować tej informacji jako zapewnienia o braku alergenów. Przed zamówieniem zapytaj obsługę.</p>');
 }
 function refreshDetailQty(){const p=items.get(detailKey);document.getElementById('detailQty').textContent=detailCount;document.getElementById('detailMinus').disabled=detailCount<=1;document.getElementById('detailPlus').disabled=detailCount>=99;document.getElementById('detailTotal').textContent=money(p[3]*detailCount+extraCost())}
 function openProduct(key,trigger){
@@ -159,18 +174,15 @@ function openProduct(key,trigger){
  const sample=[p[6].weight,p[6].energy];
  document.getElementById('productDialogTitle').textContent=p[0];
  document.getElementById('detailMeta').textContent=[p[1],...sample].filter(Boolean).join(' / ');
- document.getElementById('detailPrice').textContent=money(p[3]);
- const img=document.getElementById('detailPhoto');img.className=productPhotoClass(key,p);img.style.backgroundImage=p[6].image?'url('+JSON.stringify(p[6].image)+')':'';img.setAttribute('aria-label',p[0]);document.getElementById('detailAdd').disabled=unavailable(p);
+ const img=document.getElementById('detailPhoto');img.className=productPhotoClass(key,p);img.style.backgroundImage=p[6].image?'url('+JSON.stringify(imageSource(p[6].image))+')':'';img.setAttribute('aria-label',p[0]);document.getElementById('detailAdd').disabled=unavailable(p);document.querySelector('#detailAdd span').textContent=unavailable(p)?'Niedostępne':'Do koszyka';
  paintFavorite(document.getElementById('detailFavorite'),favorites.includes(key));
- renderDetailTab('ingredients');renderDetailExtras();refreshDetailQty();
- previousOverflow=document.body.style.overflow;document.body.style.overflow='hidden';productDialog.showModal();document.getElementById('detailClose').focus();
+ renderDetailSections(p);renderDetailExtras();refreshDetailQty();
+ previousOverflow=document.body.style.overflow;document.body.style.overflow='hidden';productDialog.showModal();detailScroll.scrollTop=0;setupDetailRails();document.getElementById('detailClose').focus({preventScroll:true});
 }
 sections.addEventListener('click',e=>{const card=e.target.closest('[data-product]');if(!card||e.target.closest('[data-add],[data-favorite]'))return;openProduct(card.dataset.product,card.querySelector('.product-title'))});
 document.getElementById('detailClose').addEventListener('click',()=>productDialog.close());
 productDialog.addEventListener('click',e=>{if(e.target===productDialog){const r=productDialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)productDialog.close()}});
 productDialog.addEventListener('close',()=>{document.body.style.overflow=previousOverflow;detailReturn?.focus({preventScroll:true});detailKey=null});
-document.querySelectorAll('[data-detail-tab]').forEach(b=>b.addEventListener('click',()=>renderDetailTab(b.dataset.detailTab)));
-document.querySelector('.detail-tabs').addEventListener('keydown',e=>{if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;e.preventDefault();const tabs=[...document.querySelectorAll('[data-detail-tab]')];let i=tabs.findIndex(t=>t.dataset.detailTab===detailTab);i=e.key==='Home'?0:e.key==='End'?tabs.length-1:(i+(e.key==='ArrowRight'?1:-1)+tabs.length)%tabs.length;renderDetailTab(tabs[i].dataset.detailTab);tabs[i].focus()});
 document.getElementById('detailMinus').addEventListener('click',()=>{if(detailCount>1){detailCount--;refreshDetailQty()}});
 document.getElementById('detailPlus').addEventListener('click',()=>{if(detailCount<99){detailCount++;refreshDetailQty()}});
 document.getElementById('detailFavorite').addEventListener('click',()=>toggleFavorite(detailKey));
@@ -200,8 +212,12 @@ document.querySelector('#allProducts').addEventListener('click',resetSearch);
 document.addEventListener('click',e=>{if(e.target.closest('[data-points]'))openDrawer('points');const b=e.target.closest('[data-info]');if(b){infoType=b.dataset.info;openDrawer('info')}});
 function renderDetailExtras(){
  const el=document.querySelector('#detailExtras');
- if(['extras','drinks'].includes(items.get(detailKey)?.[6].category)){el.innerHTML='';return}
- el.innerHTML='<h3>Dodatki do zamówienia</h3>'+(data.find(d=>d[0]==='extras')?.[2]||[]).filter(p=>!unavailable(p)).map(p=>'<label class="extra-option"><input type="checkbox" value="'+esc(p[5])+'"><span>'+esc(p[0])+' <small>'+esc(p[1])+'</small></span><b>+'+money(p[3])+'</b></label>').join('');
+ const extras=(data.find(d=>d[0]==='extras')?.[2]||[]).filter(p=>!unavailable(p));
+ if(['extras','drinks'].includes(items.get(detailKey)?.[6].category)||!extras.length){el.innerHTML='';return}
+ el.innerHTML='<h3>Dodatki</h3>'+detailRail('extrasRail',extras.map(p=>{
+  const picture=p[6].image?'<span class="extra-art actual-photo"'+bgStyle(p[6].image)+'></span>':ingredientArt(p[0]);
+  return '<label class="extra-card"><input type="checkbox" value="'+esc(p[5])+'"><span class="extra-image">'+(picture||'<span class="extra-no-photo">+</span>')+'<span class="extra-check" aria-hidden="true">+</span></span><span class="extra-name">'+esc(p[0])+'</span><span class="extra-portion">'+esc([p[1],p[6].weight].filter(Boolean).join(' / '))+'</span><b class="extra-price">'+money(p[3])+'</b></label>';
+ }).join(''));
 }
 function extraCost(){return [...document.querySelectorAll('#detailExtras input:checked')].reduce((sum,el)=>sum+items.get(el.value)[3],0)}
 document.querySelector('#detailExtras').addEventListener('change',()=>refreshDetailQty());
