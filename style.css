@@ -372,3 +372,6 @@ body{background:#fff}
   .theme-switch button::before{width:15px;height:15px;font-size:11px}
   .compact-header .theme-switch--compact{gap:2px}
 }
+
+/* The mint logo uses the same transparent image and selectively recolors its reds. */
+:root:not([data-theme="red"]) .brand-logo{filter:url(#rolloni-mint-logo)}
