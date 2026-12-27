@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="pl">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="Menu restauracji sushi — wersja demonstracyjna"><title>Rolloni.pl — Menu</title><link rel="stylesheet" href="style.css"></head>
+<body>
+<div id="siteShell" class="site-shell">
+<header class="sticky">
+  <div class="utility-bar"><div class="wrap utility-inner">
+    <button id="menuBtn" class="plain menu-trigger" aria-label="Menu strony"><svg class="" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+    <span class="header-phone" title="Numer przykładowy — nieaktywny"><svg class="" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3H4a1 1 0 0 0-1 1c0 9.4 7.6 17 17 17a1 1 0 0 0 1-1v-3l-5-2-2 2a14 14 0 0 1-7-7l2-2-2-5Z"/></svg><span>+48 000 000 000</span><small>Numer przykładowy</small></span>
+  </div></div>
+  <div class="top wrap">
+    <a class="brand" href="#" aria-label="Rolloni.pl, strona główna"><img class="brand-logo" src="rolloni-logo-chopsticks.webp" alt="Rolloni.pl" width="1868" height="842"></a>
+    <div class="fulfillment">
+      <div class="fulfillment-switch" role="group" aria-label="Sposób odbioru">
+        <button type="button" class="mode-btn" data-mode="delivery" aria-pressed="true"><svg class="" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h12v12H3zM15 10h4l3 4v3h-7"/><circle cx="7" cy="18" r="2"/><circle cx="18" cy="18" r="2"/><path d="M2 9h6M1 12h5"/></svg><span>Dostawa</span></button>
+        <button type="button" class="mode-btn" data-mode="pickup" aria-pressed="false"><svg class="" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14l2 13H3L5 8Z"/><path d="M9 10V6a3 3 0 0 1 6 0v4"/></svg><span>Odbiór</span></button>
+      </div>
+      <button type="button" class="restaurant-address" data-info="location" aria-label="Przykładowy adres restauracji"><svg class="" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 11-8 11S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg><span><strong>ul. Przykładowa 12</strong><small>Warszawa · adres przykładowy</small></span></button>
+    </div>
+    <nav id="compactCategories" class="compact-categories" aria-label="Kategorie menu" aria-hidden="true" inert></nav>
+    <div class="header-actions">
+      <button id="searchBtn" class="header-action plain" aria-label="Szukaj w menu"><span class="action-icon"><svg class="" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.5 4.5"/></svg></span><span class="action-label">Szukaj</span></button>
+      <button id="accountBtn" class="header-action plain" aria-label="Moje konto"><span class="action-icon"><svg class="" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 21v-2a7 7 0 0 1 14 0v2"/></svg></span><span class="action-label">Konto</span></button>
+      <button id="cartBtn" class="header-action plain cart-button" aria-label="Koszyk"><span class="action-icon"><svg class="" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14l2 13H3L5 8Z"/><path d="M9 10V6a3 3 0 0 1 6 0v4"/></svg><b id="cartCount">0</b></span><span class="action-label">Koszyk</span></button>
+    </div>
+  </div>
+</header>
+<main class="wrap">
+  <section class="promo-carousel" aria-label="Oferty specjalne" aria-roledescription="karuzela">
+    <div class="promo-viewport" id="promoViewport">
+      <div class="promo-track" id="promoTrack">
+        <article class="promo p1" data-slide="0"><div class="promo-img photo tile3"></div><div class="promo-copy"><small>NA WSPÓLNY WIECZÓR</small><h2>Zestawy<br>do dzielenia</h2><button data-go="sets">Zobacz zestawy</button></div></article>
+        <article class="promo p2" data-slide="1"><div class="promo-img photo tile1"></div><div class="promo-copy"><small>CHRUPIĄCA TEMPURA</small><h2>Spróbuj<br>czegoś nowego</h2><button data-go="tempura">Zobacz menu</button></div></article>
+        <article class="promo p3" data-slide="2"><div class="promo-img photo tile0"></div><div class="promo-copy"><small>KLASYKA SUSHI</small><h2>Ulubione<br>rolki</h2><button data-go="rolls">Wybierz rolki</button></div></article>
+        <article class="promo p4" data-slide="3"><div class="promo-img photo tile2"></div><div class="promo-copy"><small>NA CIEPŁO</small><h2>Pieczone<br>rolki</h2><button data-go="baked">Zobacz rolki</button></div></article>
+        <article class="promo p5" data-slide="4"><div class="promo-img photo tile6"></div><div class="promo-copy"><small>DO ZAMÓWIENIA</small><h2>Japońskie<br>przystawki</h2><button data-go="starters">Zobacz przystawki</button></div></article>
+        <article class="promo p6" data-slide="5"><div class="promo-img photo tile8"></div><div class="promo-copy"><small>ORZEŹWIENIE</small><h2>Chwila<br>dla siebie</h2><button data-go="drinks">Zobacz napoje</button></div></article>
+      </div>
+      <button class="promo-arrow promo-prev" id="promoPrev" type="button" aria-label="Poprzedni slajd">‹</button>
+      <button class="promo-arrow promo-next" id="promoNext" type="button" aria-label="Następny slajd">›</button>
+    </div>
+    <div class="promo-pagination"><div class="promo-dots" id="promoDots" aria-label="Wybór slajdu"></div></div>
+  </section>
+  <div class="quick-links" aria-label="Szybkie przejścia">
+  <button data-go="sets" class="quick-link"><span class="photo tile3"></span><span>Zestawy</span></button>
+  <button data-go="rolls" class="quick-link"><span class="photo tile0"></span><span>Klasyczne rolki</span></button>
+  <button data-go="tempura" class="quick-link"><span class="photo tile1"></span><span>Tempura</span></button>
+  <button data-go="baked" class="quick-link"><span class="photo tile2"></span><span>Na ciepło</span></button>
+  <button data-go="starters" class="quick-link"><span class="photo tile6"></span><span>Przystawki</span></button>
+  <button data-go="drinks" class="quick-link"><span class="photo tile8"></span><span>Napoje</span></button>
+</div>
+<div class="catbar"><nav class="categories" id="categories" aria-label="Kategorie menu"></nav></div>
+<div class="menu-intro"><h1>Menu</h1><span class="currency">PLN · zł</span></div>
+  <div class="menu-tools"><label class="catalog-search"><span aria-hidden="true">⌕</span><input id="catalogSearch" type="search" placeholder="Szukaj dania lub składnika" aria-label="Szukaj dania lub składnika"></label><button class="filter-toggle" id="favoritesBtn">♡ Ulubione</button><button class="filter-toggle" id="allProducts">Wszystkie produkty</button></div><div id="searchResults" hidden></div><div id="sections"></div>
+</main>
+<footer><div class="wrap footer-inner"><div><span class="brand footer-brand"><img class="brand-logo" src="rolloni-logo-chopsticks.webp" alt="Rolloni.pl" width="1868" height="842"></span><p>Prototyp menu · ceny, wagi i wartości odżywcze przykładowe</p></div><nav class="footer-links"><button data-info="delivery">Dostawa i odbiór</button><button data-info="offers">Promocje</button><button data-info="about">O nas</button></nav><span>© 2026 Rolloni.pl</span></div></footer>
+</div>
+<div id="overlay" class="overlay" hidden></div>
+<aside id="drawer" class="drawer" hidden aria-label="Panel" role="dialog" aria-labelledby="drawerTitle" aria-hidden="true" inert><div class="drawer-header"><h2 id="drawerTitle"></h2><button id="closeDrawer" aria-label="Zamknij">×</button></div><div id="drawerBody" class="drawer-body"></div></aside>
+<dialog id="productDialog" class="product-dialog" aria-labelledby="productDialogTitle">
+  <div class="detail-layout">
+    <div class="detail-visual" id="detailVisual"><div class="photo" id="detailPhoto" role="img"></div></div>
+    <div class="detail-info">
+      <button class="detail-close" id="detailClose" type="button" aria-label="Zamknij szczegóły">×</button>
+      <div class="detail-scroll">
+        <h2 id="productDialogTitle"></h2>
+        <p id="detailMeta" class="detail-meta"></p>
+        <div class="detail-unit-price" id="detailPrice"></div>
+        <div class="detail-tabs" role="tablist" aria-label="Informacje o produkcie">
+          <button type="button" id="tabIngredients" role="tab" data-detail-tab="ingredients" aria-controls="detailPanel" aria-selected="true">Skład</button>
+          <button type="button" id="tabNutrition" role="tab" data-detail-tab="nutrition" aria-controls="detailPanel" aria-selected="false" tabindex="-1">Wartość odżywcza</button>
+          <button type="button" id="tabAllergens" role="tab" data-detail-tab="allergens" aria-controls="detailPanel" aria-selected="false" tabindex="-1">Alergeny</button>
+        </div>
+        <div class="detail-panel" id="detailPanel" role="tabpanel" aria-labelledby="tabIngredients" tabindex="0"></div><div id="detailExtras" class="detail-extras"></div>
+      </div>
+      <div class="detail-footer">
+        <div class="detail-quantity"><button id="detailMinus" type="button" aria-label="Zmniejsz ilość">−</button><span id="detailQty" aria-live="polite">1</span><button id="detailPlus" type="button" aria-label="Zwiększ ilość">+</button></div>
+        <button id="detailFavorite" type="button" class="favorite detail-favorite" aria-label="Dodaj do ulubionych" aria-pressed="false">♡</button>
+        <button id="detailAdd" type="button" class="add detail-add"><span>Do koszyka</span><strong id="detailTotal"></strong></button>
+      </div>
+    </div>
+  </div>
+</dialog>
+<div id="toast" role="status" class="toast"></div>
+<script src="app.js"></script>
+</body></html>
