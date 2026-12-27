@@ -436,3 +436,34 @@ body{background:#fff}
   background:var(--basket-hover-soft);
   color:var(--basket-hover);
 }
+
+/* Neutral promotional artwork shared by both brand themes. */
+.promo-track .promo::after,
+.promo-track .p2::after,.promo-track .p3::after,
+.promo-track .p4::after,.promo-track .p5::after,.promo-track .p6::after {
+  background:linear-gradient(90deg,#211f1d 4%,#211f1dee 28%,#211f1d70 60%,transparent);
+}
+.promo-track .promo button {
+  background:#e9eaec;
+  color:#303437;
+}
+.promo-track .promo button:hover {background:#d9dcde}
+.promo-dot::after {background:#999da1}
+.promo-dot[aria-current="true"]::after {background:#4b5054;outline-color:#4b5054}
+/* Two complete banners on desktop, one on mobile; each movement is one banner. */
+.promo-track {
+  display:flex;
+  width:100%;
+  gap:20px;
+  margin-left:0;
+  transform:translate3d(var(--promo-offset,0px),0,0)!important;
+  transition:transform .55s cubic-bezier(.22,.75,.22,1);
+  will-change:transform;
+}
+.promo-track.no-motion {transition:none!important}
+.promo-track .promo {flex:0 0 calc((100% - 20px)/2);width:calc((100% - 20px)/2);min-width:0}
+@media(max-width:720px) {
+  .promo-track {gap:0}
+  .promo-track .promo {flex-basis:100%;width:100%}
+}
+@media(prefers-reduced-motion:reduce) {.promo-track {transition:none!important}}
