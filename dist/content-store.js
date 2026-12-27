@@ -14,6 +14,14 @@
     try{const u=new URL(x);if(u.protocol==='https:'&&!u.username&&!u.password&&!/["'<>\\]/.test(x))return u.href}catch{}
     return '';
   };
+  const filePath=x=>typeof x==='string'&&x.length<=512&&/^(?:[a-zA-Z0-9_-]+\/)*[a-zA-Z0-9_.-]+\.(?:webp|png|jpe?g)$/i.test(x)&&!x.includes('..')?x:'';
+  function assertFilePaths(content){
+    for(const entry of [...content.products,...content.banners,{image:content.settings.logo}]){
+      if(entry.image&&!filePath(entry.image))throw Error('Фото должно быть файлом сайта. Укажите относительный путь к файлу в GitHub.');
+    }
+    if(/data:\s*image\//i.test(JSON.stringify(content)))throw Error('В базе нельзя хранить изображения в формате data URL.');
+    return content;
+  }
   const clean=(raw)=>{
     if(!raw||raw.schema!==1||!Array.isArray(raw.categories)||!Array.isArray(raw.products)||!Array.isArray(raw.banners)||!raw.settings||typeof raw.settings!=='object')throw Error('Неверный формат каталога.');
     if(JSON.stringify(raw).length>MAX)throw Error('Каталог превышает 4 МБ. Уменьшите изображения или используйте ссылки.');
@@ -56,9 +64,9 @@
   async function isAdmin(token){const r=await request('/rest/v1/rolloni_admins?select=user_id',{token});return Array.isArray(r)&&r.length>0}
   async function publish(content,revision,token){
     if(!token||!Number.isInteger(revision))throw Error('Войдите как администратор и загрузите актуальную версию.');
-    const rows=await request('/rest/v1/rolloni_content?id=eq.site&revision=eq.'+revision,{method:'PATCH',token,headers:{'Content-Type':'application/json',Prefer:'return=representation'},body:JSON.stringify({payload:clean(content),revision:revision+1})});
+    const rows=await request('/rest/v1/rolloni_content?id=eq.site&revision=eq.'+revision,{method:'PATCH',token,headers:{'Content-Type':'application/json',Prefer:'return=representation'},body:JSON.stringify({payload:assertFilePaths(clean(content)),revision:revision+1})});
     if(!Array.isArray(rows)||rows.length!==1)throw Error('Версия сайта изменилась или нет прав. Сохраните экспорт и загрузите актуальное меню.');
     return rows[0].revision;
   }
-  root.RolloniContent={clean,esc,image,draft,save,clear,defaults,published,configured:()=>!!cfg(),login,isAdmin,publish};
+  root.RolloniContent={clean,esc,image,filePath,assertFilePaths,draft,save,clear,defaults,published,configured:()=>!!cfg(),login,isAdmin,publish};
 })(window);
