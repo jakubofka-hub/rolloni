@@ -1,10 +1,10 @@
 (async()=>{
 'use strict';
-const C=window.RolloniContent, e=C.esc, panel=document.querySelector('#panel'), dialog=document.querySelector('#editor'), form=document.querySelector('#editorForm'), fields=document.querySelector('#editorFields');
+const C=window.RolloniContent, M=window.RolloniMedia, e=C.esc, panel=document.querySelector('#panel'), dialog=document.querySelector('#editor'), form=document.querySelector('#editorForm'), fields=document.querySelector('#editorFields');
 const names={products:'Товары',categories:'Категории',banners:'Слайд-шоу',settings:'Настройки сайта',publish:'Публикация'};
-let tab='products',search='',categoryFilter='',content,publishedContent,publishedRevision=null,revision=null,token=null,remote=false,edit=null,toastTimer,unlocked=false,checking=false,generation=0,publishing=false;
+let tab='products',search='',categoryFilter='',content,publishedContent,publishedRevision=null,revision=null,token=null,remote=false,edit=null,toastTimer,unlocked=false,checking=false,generation=0,publishing=false,publishMessage='';
 const $=s=>document.querySelector(s), id=prefix=>prefix+'-'+(crypto.randomUUID?.().replaceAll('-','')||Date.now().toString(36)+Math.random().toString(36).slice(2));
-const imagePath=x=>x.startsWith('data:')||x.startsWith('https:')?x:'../'+x;
+const imagePath=x=>M.url(x)||(x.startsWith('data:')||x.startsWith('https:')?x:'../'+x);
 const thumb=(x,t=0)=>x?'<div class="thumb"><img src="'+e(imagePath(x))+'" alt=""></div>':'<div class="thumb tile tile'+t+'"></div>';
 const status=x=>x.visible===false?'<span class="pill off">Скрыт</span>':x.available===false?'<span class="pill stop">Стоп-лист</span>':'<span class="pill">Активен</span>';
 function notify(msg,error=false){const t=$('#toast');t.textContent=msg;t.classList.toggle('error',error);t.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>{t.hidden=true},3800)}
@@ -28,9 +28,23 @@ const field=(key,label,value='',opts={})=>'<label class="field '+(opts.full?'ful
 const checkbox=(key,label,value)=>'<label class="check-row"><input type="checkbox" name="'+key+'" '+(value?'checked':'')+'>'+label+'</label>';
 const section=label=>'<div class="form-section">'+label+'</div>';
 const selectTile=x=>'<label class="field"><span>Демо-фото (если нет своего)</span><select name="tile">'+Array.from({length:9},(_,i)=>'<option value="'+i+'" '+(x===i?'selected':'')+'>Фото '+(i+1)+'</option>').join('')+'</select></label>';
-function imageEditor(value,tile=0,name='image'){return '<div class="image-editor"><div class="image-preview">'+thumb(value,tile)+'</div><div class="image-controls"><b>Изображение</b><input type="hidden" name="'+name+'" value="'+e(value)+'"><input type="text" data-image-url placeholder="products/filename.webp" value="'+e(C.filePath(value))+'"><label>Укажите путь к PNG, JPG или WebP, уже загруженному в GitHub Pages. Прямая загрузка из редактора пока не подключена. В Supabase сохраняется только путь.</label>'+(value&&!C.filePath(value)?'<label class="muted">Старое фото сохранено в локальном черновике. Для публикации замените его путём к файлу сайта.</label>':'')+'<div><button type="button" class="icon-button" data-clear-image>Убрать фото</button></div></div></div>'}
-function bindImage(container,tile=0,name='image'){const block=container.querySelector('.image-editor');if(!block)return;const hidden=block.querySelector('input[name="'+name+'"]'),url=block.querySelector('[data-image-url]');function setImage(value){hidden.value=value;block.querySelector('.image-preview').innerHTML=thumb(value,tile)}url.onchange=()=>{const v=C.filePath(url.value.trim());if(url.value.trim()&&!v){notify('Укажите относительный путь к изображению на сайте.',true);url.value=C.filePath(hidden.value);return}setImage(v)};block.querySelector('[data-clear-image]').onclick=()=>{setImage('');url.value=''};}
-function settings(){const s=content.settings;panel.innerHTML='<form class="surface form-surface" id="settingsForm"><div class="fields">'+section('Бренд и контакты')+field('brand','Название',s.brand,{required:true})+field('phone','Телефон',s.phone)+field('phoneNote','Подпись к телефону',s.phoneNote)+field('address','Адрес ресторана',s.address)+field('city','Город / подпись к адресу',s.city)+imageEditor(s.logo,0,'logo')+field('about','О ресторане',s.about,{area:true,full:true})+field('delivery','Доставка и самовывоз',s.delivery,{area:true,full:true})+field('footer','Текст в подвале',s.footer,{full:true})+section('SEO главной страницы')+field('seoTitle','Заголовок страницы',s.seoTitle,{full:true})+field('seoDescription','Описание для поиска',s.seoDescription,{area:true,full:true,max:300})+'</div><div class="form-bottom"><button class="button primary" type="submit">Сохранить настройки</button></div></form>';const sf=$('#settingsForm');bindImage(sf,0,'logo');sf.onsubmit=ev=>{ev.preventDefault();const obj=Object.fromEntries(new FormData(sf));if(persist({...content,settings:{...s,...obj}}))render()}}
+function imageEditor(value,tile=0,name='image'){return '<div class="image-editor"><div class="image-preview">'+thumb(value,tile)+'</div><div class="image-controls"><b>Изображение</b><input type="hidden" name="'+name+'" value="'+e(value)+'"><input type="file" data-upload accept="image/png,image/jpeg,image/webp" hidden><button type="button" class="photo-drop" data-pick-image><span class="photo-drop-icon" aria-hidden="true">↑</span><strong>Загрузить фото</strong><small>или перетащить сюда · PNG, JPG, WebP</small></button><span class="image-upload-status" role="status">'+(M.url(value)?'Подготовлено к публикации':'')+'</span><details class="image-path-details"><summary>Указать путь к существующему файлу</summary><input type="text" data-image-url placeholder="products/filename.webp" value="'+e(C.filePath(value))+'"></details><div><button type="button" class="icon-button" data-clear-image>Убрать фото</button></div></div></div>'}
+function bindImage(container,tile=0,name='image'){
+ const block=container.querySelector('.image-editor');if(!block)return;
+ const hidden=block.querySelector('input[name="'+name+'"]'),url=block.querySelector('[data-image-url]'),upload=block.querySelector('[data-upload]'),pick=block.querySelector('[data-pick-image]'),status=block.querySelector('.image-upload-status'),clear=block.querySelector('[data-clear-image]');
+ let busy=false;
+ function setImage(value){hidden.value=value;url.value=C.filePath(value);block.querySelector('.image-preview').innerHTML=thumb(value,tile);status.textContent=M.url(value)?'Подготовлено к публикации':''}
+ async function select(file){if(!file||busy||!unlocked)return;busy=true;upload.disabled=true;pick.disabled=true;clear.disabled=true;status.textContent='Подготавливаем фото…';
+   try{const x=await M.prepare(file,name==='logo'?'logo':tab==='banners'?'banner':'product');if(!block.isConnected||!unlocked)return;setImage(x.path);status.textContent='WebP · '+Math.ceil(x.size/1024)+' КБ · готово к публикации';notify('Фото подготовлено. Сохраните изменения.')}
+   catch(err){if(block.isConnected){status.textContent=err.message;notify(err.message,true)}}
+   finally{busy=false;upload.disabled=false;pick.disabled=false;clear.disabled=false;upload.value=''}
+ }
+ pick.onclick=()=>upload.click();upload.onchange=()=>select(upload.files[0]);
+ pick.ondragover=ev=>{ev.preventDefault();if(!busy)pick.classList.add('drag-over')};pick.ondragleave=()=>pick.classList.remove('drag-over');pick.ondrop=ev=>{ev.preventDefault();pick.classList.remove('drag-over');select(ev.dataTransfer.files[0])};
+ url.onchange=()=>{if(busy)return;const v=C.filePath(url.value.trim());if(url.value.trim()&&!v){notify('Укажите относительный путь к изображению на сайте.',true);url.value=C.filePath(hidden.value);return}setImage(v)};
+ clear.onclick=()=>{if(!busy)setImage('')};
+}
+function settings(){const s=content.settings;panel.innerHTML='<form class="surface form-surface" id="settingsForm"><div class="fields">'+section('Бренд и контакты')+field('brand','Название',s.brand,{required:true})+field('phone','Телефон',s.phone)+field('phoneNote','Подпись к телефону',s.phoneNote)+field('address','Адрес ресторана',s.address)+field('city','Город / подпись к адресу',s.city)+imageEditor(s.logo,0,'logo')+field('about','О ресторане',s.about,{area:true,full:true})+field('delivery','Доставка и самовывоз',s.delivery,{area:true,full:true})+field('footer','Текст в подвале',s.footer,{full:true})+section('SEO главной страницы')+field('seoTitle','Заголовок страницы',s.seoTitle,{full:true})+field('seoDescription','Описание для поиска',s.seoDescription,{area:true,full:true,max:300})+'</div><div class="form-bottom"><button class="button primary" type="submit">Сохранить настройки</button></div></form>';const sf=$('#settingsForm');bindImage(sf,0,'logo');sf.onsubmit=ev=>{ev.preventDefault();if(sf.querySelector('[data-upload]:disabled')){notify('Дождитесь подготовки фото.',true);return}const obj=Object.fromEntries(new FormData(sf));if(persist({...content,settings:{...s,...obj}}))render()}}
 function newItem(){
  if(tab==='products'){if(!content.categories.length){notify('Сначала создайте категорию.',true);return null}return {id:id('product'),category:categoryFilter||content.categories[0].id,name:'',quantity:'',description:'',price:0,tile:0,image:'',weight:'',energy:'',ingredients:'',allergens:'',protein:'',fat:'',carbs:'',salt:'',visible:true,available:true,newProduct:false,verified:false}}
  if(tab==='categories')return {id:id('cat'),name:'',visible:true,quick:false,quickName:'',tile:0};
@@ -49,10 +63,10 @@ function publicationRows(rows){
  return rows.map(row=>{const [label,cls]=kinds[row.kind];return '<article class="change-row"><div class="change-head"><div><div class="change-context">'+e(row.group)+'</div><h3>'+e(row.title)+'</h3></div><span class="change-badge '+cls+'">'+label+'</span></div>'+(row.details.length?'<div class="change-details">'+row.details.map(d=>'<div class="change-field"><span class="change-label">'+e(d.label)+'</span>'+(row.kind==='add'?'<span class="change-new">'+e(d.after)+'</span>':'<div class="change-values"><span class="change-old">'+e(d.before)+'</span><span class="change-arrow" aria-hidden="true">→</span><span class="change-new">'+e(d.after)+'</span></div>')+'</div>').join('')+'</div>':'')+'</article>'}).join('');
 }
 function publishView(){
- const {rows}=currentChanges(),count=rows.length,conflict=count>0&&revision!==publishedRevision,blocked=!count||!remote||conflict||publishing;
+ const {rows}=currentChanges(),count=rows.length,photos=M.pending(publishedContent,content),conflict=count>0&&revision!==publishedRevision,blocked=!count||!remote||conflict||publishing;
  panel.innerHTML='<div class="surface publish-card changes-card"><div class="changes-heading"><h2>Изменения к публикации</h2><span class="change-total">'+count+'</span></div>'+
  (count?'<div class="change-list">'+publicationRows(rows)+'</div>':'<div class="changes-empty"><span class="changes-check" aria-hidden="true">✓</span><h3>Нет изменений</h3></div>')+
- (conflict?'<p class="changes-warning" role="alert">Опубликованная версия изменилась. Экспортируйте черновик, затем загрузите актуальную версию и внесите изменения повторно.</p>':'')+
+ (photos.length?'<p class="media-publish-info">Новых файлов: '+photos.length+' · '+Math.ceil(photos.reduce((sum,f)=>sum+f.size,0)/1024)+' КБ. Остальные фото не загружаются.</p>':'')+(publishing&&publishMessage?'<p role="status" class="media-publish-info">'+e(publishMessage)+'</p>':'')+(conflict?'<p class="changes-warning" role="alert">Опубликованная версия изменилась. Экспортируйте черновик, затем загрузите актуальную версию и внесите изменения повторно.</p>':'')+
  '<div class="publish-actions changes-actions"><button class="button primary" data-action="publish" '+(blocked?'disabled':'')+'>'+(publishing?'Публикуем…':'Опубликовать изменения'+(count?' ('+count+')':''))+'</button>'+(count?'<button class="button secondary danger" data-action="reset" '+(publishing?'disabled':'')+'>Отменить все изменения</button>':'')+'</div></div>'+
  '<details class="surface publish-card backup-card"><summary>Резервная копия и импорт</summary><div class="publish-actions"><button class="button secondary" data-action="export">Экспортировать каталог JSON</button><button class="button secondary" data-action="import" '+(publishing?'disabled':'')+'>Импорт</button></div></details>';
 }
@@ -77,20 +91,36 @@ panel.onclick=async ev=>{if(!unlocked)return;const b=ev.target.closest('[data-ac
  if(action==='reset'){
    if(publishing||!confirm('Отменить все неопубликованные изменения?'))return;
    const g=generation;
-   try{const r=await C.published();if(g!==generation||!unlocked)return;if(!r.remote)throw Error('База недоступна. Черновик сохранён.');publishedContent=r.content;publishedRevision=r.revision;revision=r.revision;remote=true;if(persist(r.content)){notify('Изменения отменены');render()}}catch(err){notify(err.message,true)}return;
+   try{const r=await C.published();if(g!==generation||!unlocked)return;if(!r.remote)throw Error('База недоступна. Черновик сохранён.');publishedContent=r.content;publishedRevision=r.revision;revision=r.revision;remote=true;if(persist(r.content)){try{await M.discardUnused(r.content)}catch{}if(g!==generation||!unlocked)return;notify('Изменения отменены');render()}}catch(err){notify(err.message,true)}return;
  }
  if(action==='publish'){
    if(publishing)return;const initial=currentChanges();if(!initial.rows.length||!remote||revision!==publishedRevision)return;
    if(!confirm('Опубликовать '+initial.rows.length+' изменений для всех посетителей сайта?'))return;
-   const g=generation, snapshot=C.clean(content), expected=revision, delta=initial.delta;let failed=false;publishing=true;render();
+   const g=generation, snapshot=C.clean(content), expected=revision, delta=initial.delta;let failed=false;publishing=true;publishMessage='Проверяем изменения…';render();
+   const active=()=>g===generation&&unlocked;
+   const progress=message=>{publishMessage=message;if(active()){if(tab==='publish')render();else notify(message)}};
    try{
      C.assertFilePaths(snapshot);
      const session=await C.verifySession();if(g!==generation||!unlocked)return;
      if(!session){lock('Сессия завершена. Войдите снова.');return}token=session.access_token;
+     const latest=await C.published();if(!active())return;if(!latest.remote||latest.revision!==expected)throw Error('Опубликованная версия изменилась. Обновите список изменений.');
+     const newPaths=M.newPaths(publishedContent,snapshot);
+     if(newPaths.length){
+       const files=await M.filesFor(publishedContent,snapshot);if(!active())return;
+       for(const batch of M.batches(files)){
+         progress('Загружаем новые фото в GitHub…');
+         const session=await C.verifySession();if(!active())return;if(!session){lock('Сессия завершена. Войдите снова.');return}token=session.access_token;
+         await C.uploadMedia(batch,token);if(!active())return;
+       }
+       progress('Проверяем появление фото на GitHub Pages…');
+       await M.waitForSite(newPaths,new URL('../',location.href),{active,onProgress:n=>progress('Ждём публикацию '+n+' фото на GitHub Pages…')});if(!active())return;
+     }
+     progress('Публикуем изменения каталога…');
+     const freshSession=await C.verifySession();if(!active())return;if(!freshSession){lock('Сессия завершена. Войдите снова.');return}token=freshSession.access_token;
      const rev=await C.publishDelta(delta,expected,token);if(g!==generation||!unlocked)return;
-     publishedContent=snapshot;publishedRevision=rev;revision=rev;C.save(content,revision);environment();notify('Изменения опубликованы');
+     publishedContent=snapshot;publishedRevision=rev;revision=rev;C.save(content,revision);try{await M.finish(snapshot,content)}catch{}if(!active())return;environment();notify('Изменения опубликованы');
    }catch(err){if(g===generation&&unlocked){failed=true;notify(err.message,true)}}
-   finally{if(g===generation){publishing=false;render();if(failed)void refreshPublished()}}return;
+   finally{if(g===generation){publishing=false;publishMessage='';render();if(failed)void refreshPublished()}}return;
  }
  if(!['products','categories','banners'].includes(tab))return;
  const list=content[tab],idx=list.findIndex(x=>x.id===key),item=list[idx];
@@ -107,13 +137,13 @@ panel.onclick=async ev=>{if(!unlocked)return;const b=ev.target.closest('[data-ac
 const authScreen=$('#authScreen'),authForm=$('#authForm'),authChecking=$('#authChecking'),authError=$('#authError'),layout=$('#adminLayout');
 function showError(message){authError.textContent=message||'';authError.hidden=!message}
 function lock(message=''){
-  generation++;unlocked=false;token=null;content=undefined;publishedContent=undefined;publishedRevision=null;revision=null;edit=null;remote=false;publishing=false;
+  generation++;M.release();unlocked=false;token=null;content=undefined;publishedContent=undefined;publishedRevision=null;revision=null;edit=null;remote=false;publishing=false;
   layout.hidden=true;layout.inert=true;if(dialog.open)dialog.close();panel.innerHTML='';fields.innerHTML='';
   $('#toast').hidden=true;authScreen.hidden=false;authChecking.hidden=true;authForm.hidden=false;authForm.reset();showError(message);
 }
 async function unlock(session){
   const g=++generation;authForm.hidden=true;authChecking.hidden=false;authChecking.textContent='Загружаем каталог…';showError('');
-  C.migrateDraft();const r=await C.published();if(g!==generation)return;
+  C.migrateDraft();try{await M.open(session.user_id)}catch(err){console.warn('ROLLONI: local photo storage unavailable',err.message)}const r=await C.published();if(g!==generation)return;
   if(!r.remote)throw Error('База недоступна. Попробуйте войти позже.');
   publishedContent=r.content;publishedRevision=r.revision;const d=C.draft();content=d?.content||r.content;revision=d?(d.revision??(r.revision===0?0:null)):r.revision;remote=true;token=session.access_token;if(!currentChanges().rows.length)revision=publishedRevision;
   if(!d||d.revision!==revision)C.save(content,revision);tab='products';search='';categoryFilter='';unlocked=true;environment();render();

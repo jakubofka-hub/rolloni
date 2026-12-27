@@ -45,9 +45,9 @@
   const cfg=()=>{const c=root.ROLLONI_CONFIG||{};try{const u=new URL(c.supabaseUrl);if(u.protocol==='https:'&&publicKey(c.publishableKey))return {url:u.origin,key:c.publishableKey}}catch{}return null};
   async function request(path,options={}){
     const c=cfg();if(!c)throw Error('Supabase ещё не подключён.');
-    const {token,headers,...rest}=options;
-    const r=await fetch(c.url+path,{...rest,headers:{apikey:c.key,...(token?{Authorization:'Bearer '+token}:{}),...headers},signal:AbortSignal.timeout(10000)});
-    if(!r.ok){const er=Error('Сервер отклонил запрос ('+r.status+'). Проверьте подключение, права доступа и версию каталога.');er.status=r.status;throw er}
+    const {token,headers,timeoutMs=10000,...rest}=options;
+    const r=await fetch(c.url+path,{...rest,headers:{apikey:c.key,...(token?{Authorization:'Bearer '+token}:{}),...headers},signal:AbortSignal.timeout(timeoutMs)});
+    if(!r.ok){let msg='Сервер отклонил запрос ('+r.status+'). Проверьте подключение, права доступа и версию каталога.';if(path==='/functions/v1/rolloni-upload-images'){if(r.status===404)msg='Функция загрузки фото ещё не развёрнута в Supabase.';else{try{const x=await r.json();if(typeof x.error==='string'&&x.error.length<300)msg=x.error}catch{}}}const er=Error(msg);er.status=r.status;throw er}
     return r.status===204?null:r.json();
   }
   async function defaults(){
@@ -109,5 +109,11 @@
     const next=Number(response);if(next!==revision+1)throw Error('Сервер не подтвердил новую версию. Обновите список изменений.');
     return next;
   }
-  root.RolloniContent={clean,esc,image,filePath,assertFilePaths,draft,save,clear,defaults,published,configured:()=>!!cfg(),login,isAdmin,verifySession,logout,forgetSession,migrateDraft,publishDelta};
+  async function uploadMedia(files,token){
+    if(!token||!Array.isArray(files)||!files.length)throw Error('Нет файлов или нет доступа.');
+    const result=await request('/functions/v1/rolloni-upload-images',{method:'POST',token,timeoutMs:100000,headers:{'Content-Type':'application/json'},body:JSON.stringify({files})});
+    if(!Array.isArray(result?.paths)||files.some(f=>!result.paths.includes(f.path)))throw Error('GitHub не подтвердил загрузку всех фото.');
+    return result;
+  }
+  root.RolloniContent={clean,esc,image,filePath,assertFilePaths,draft,save,clear,defaults,published,configured:()=>!!cfg(),login,isAdmin,verifySession,logout,forgetSession,migrateDraft,publishDelta,uploadMedia};
 })(window);

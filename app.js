@@ -1,7 +1,9 @@
 (async function initRolloni(){
 const contentStore=window.RolloniContent, esc=contentStore.esc;
 const previewRequested=new URLSearchParams(location.search).get('preview')==='1';
-const preview=previewRequested&&!!(await contentStore.verifySession());
+const previewSession=previewRequested?await contentStore.verifySession():null;
+const preview=!!previewSession;
+if(preview){try{await RolloniMedia.open(previewSession.user_id)}catch(err){console.warn('ROLLONI: preview images unavailable',err.message)}}
 if(previewRequested&&!preview){const u=new URL(location.href);u.searchParams.delete('preview');history.replaceState(null,'',u)}
 const draft=preview?contentStore.draft():null;
 const cms=draft?draft.content:(await contentStore.published()).content;
@@ -9,7 +11,8 @@ if(preview){let checking=false;const recheckPreview=async()=>{if(checking)return
 const visibleCategories=cms.categories.filter(c=>c.visible), categoryIds=new Set(visibleCategories.map(c=>c.id));
 const data=visibleCategories.map(c=>[c.id,c.name,cms.products.filter(p=>p.visible&&p.category===c.id).map(p=>[p.name,p.quantity,p.description,p.price,p.tile,p.id,p])]);
 const productMeta=p=>[p[1],p[6].weight,p[6].energy].filter(Boolean).join(' / ');
-const bgStyle=src=>src?' style="background-image:url(&quot;'+esc(src)+'&quot;)"':'';
+const imageSource=src=>preview?(RolloniMedia.url(src)||src):src;
+const bgStyle=src=>src?' style="background-image:url(&quot;'+esc(imageSource(src))+'&quot;)"':'';
 const s=cms.settings;
 document.title=s.seoTitle||s.brand||'Rolloni.pl';
 document.querySelector('meta[name=description]').content=s.seoDescription;
@@ -19,7 +22,7 @@ document.querySelector('.header-phone').title=s.phoneNote;
 document.querySelector('.restaurant-address strong').textContent=s.address;
 document.querySelector('.restaurant-address small').textContent=s.city;
 document.querySelector('.restaurant-address').setAttribute('aria-label',s.address+' '+s.city);
-document.querySelectorAll('.brand-logo').forEach(img=>{img.src=s.logo;img.alt=s.brand});
+document.querySelectorAll('.brand-logo').forEach(img=>{img.src=imageSource(s.logo);img.alt=s.brand});
 document.querySelector('.footer-inner p').textContent=s.footer;
 if(preview){const notice=document.createElement('a');notice.href='admin/';notice.className='cms-preview-notice';notice.textContent='PODGLĄD • Черновик виден только в этом браузере — вернуться в админку';document.body.prepend(notice)}
 document.querySelector('.quick-links').innerHTML=visibleCategories.filter(c=>c.quick).map(c=>'<button data-go="'+esc(c.id)+'" class="quick-link"><span class="photo tile'+c.tile+'"></span><span>'+esc(c.quickName||c.name)+'</span></button>').join('');
