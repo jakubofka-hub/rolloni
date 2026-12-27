@@ -2,18 +2,20 @@
 'use strict';
 const C=window.RolloniContent, e=C.esc, panel=document.querySelector('#panel'), dialog=document.querySelector('#editor'), form=document.querySelector('#editorForm'), fields=document.querySelector('#editorFields');
 const names={products:'Товары',categories:'Категории',banners:'Слайд-шоу',settings:'Настройки сайта',publish:'Публикация'};
-let tab='products',search='',categoryFilter='',content,revision=null,token=null,remote=false,edit=null,toastTimer,unlocked=false,checking=false,generation=0;
+let tab='products',search='',categoryFilter='',content,publishedContent,publishedRevision=null,revision=null,token=null,remote=false,edit=null,toastTimer,unlocked=false,checking=false,generation=0,publishing=false;
 const $=s=>document.querySelector(s), id=prefix=>prefix+'-'+(crypto.randomUUID?.().replaceAll('-','')||Date.now().toString(36)+Math.random().toString(36).slice(2));
 const imagePath=x=>x.startsWith('data:')||x.startsWith('https:')?x:'../'+x;
 const thumb=(x,t=0)=>x?'<div class="thumb"><img src="'+e(imagePath(x))+'" alt=""></div>':'<div class="thumb tile tile'+t+'"></div>';
 const status=x=>x.visible===false?'<span class="pill off">Скрыт</span>':x.available===false?'<span class="pill stop">Стоп-лист</span>':'<span class="pill">Активен</span>';
 function notify(msg,error=false){const t=$('#toast');t.textContent=msg;t.classList.toggle('error',error);t.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>{t.hidden=true},3800)}
+function currentChanges(){return RolloniChanges.build(publishedContent,content)}
 function environment(){
- const n=$('#environment');n.classList.toggle('connected',remote);
- n.textContent=remote?'База подключена. Изменения хранятся в черновике до публикации.':C.configured()?'База недоступна. Работаем с локальным черновиком; опубликованная версия не изменится.':'Локальный редактор · изменения видны только в этом браузере через «Предпросмотр». Для общей публикации подключим отдельную базу Supabase или загрузим экспорт в репозиторий.';
- $('#sideStatus').textContent=remote?'База подключена':'Локальный черновик';
+ const n=$('#environment'),count=currentChanges().rows.length;n.classList.toggle('connected',remote);
+ n.textContent=remote?(count?'Ожидают публикации: '+count+' изменений.':'Нет неопубликованных изменений.'):'База недоступна. Публикация временно невозможна.';
+ $('#sideStatus').textContent=remote?'База подключена':'База недоступна';
+ $('#openPublish').textContent=count?'Публикация ('+count+')':'Публикация';
 }
-function persist(next){if(!unlocked)return false;try{const saved=C.save(next,revision);content=saved.content;notify('Черновик сохранён');return true}catch(err){notify(err.name==='QuotaExceededError'?'Память браузера заполнена. Экспортируйте каталог и уменьшите изображения.':err.message,true);return false}}
+function persist(next){if(!unlocked)return false;try{const saved=C.save(next,revision);content=saved.content;environment();notify('Черновик сохранён');return true}catch(err){notify(err.name==='QuotaExceededError'?'Память браузера заполнена. Экспортируйте каталог и уменьшите изображения.':err.message,true);return false}}
 function keep(){return persist(content)}
 const btn=(action,label,x='',cls='')=>'<button type="button" class="icon-button '+cls+'" data-action="'+action+'" data-id="'+e(x)+'">'+label+'</button>';
 const actions=(x,order=false)=>'<div class="row-actions">'+(order?btn('up','↑',x.id)+btn('down','↓',x.id):'')+btn('edit','Изменить',x.id)+btn('toggle',x.visible?'Скрыть':'Показать',x.id)+btn('delete','Удалить',x.id,'danger')+'</div>';
@@ -42,16 +44,54 @@ function openEditor(item,isNew=false){if(!unlocked)return;edit={tab,id:item.id,i
 }
 form.onsubmit=ev=>{ev.preventDefault();if(!unlocked||!edit)return;if(fields.querySelector('[data-upload]:disabled')){$('#formError').textContent='Дождитесь загрузки фото.';return}const o={...edit.item,...Object.fromEntries(new FormData(form))};for(const ch of fields.querySelectorAll('input[type=checkbox]'))o[ch.name]=ch.checked;if('tile'in o)o.tile=Number(o.tile);if('price'in o)o.price=Number(o.price);for(const k of ['name','title'])if(k in o&&!o[k].trim()){$('#formError').textContent='Введите название.';return}const list=[...content[edit.tab]],i=list.findIndex(x=>x.id===o.id);if(i<0)list.push(o);else list[i]=o;if(persist({...content,[edit.tab]:list})){dialog.close();edit=null;render()}};
 $('#closeEditor').onclick=$('#cancelEditor').onclick=()=>{dialog.close();edit=null};
-function publishView(){panel.innerHTML='<div class="surface publish-card"><h2>Черновик сайта</h2><p>Изменения сохранены в браузере. Предпросмотр показывает черновик, не меняя публичную витрину.</p><div class="stat-line"><span><b>'+content.products.length+'</b> товаров</span><span><b>'+content.categories.length+'</b> категорий</span><span><b>'+content.banners.length+'</b> баннеров</span></div><div class="publish-actions"><a class="button secondary" href="../?preview=1">Открыть предпросмотр ↗</a><button class="button primary" data-action="export">Экспортировать каталог JSON</button><button class="button secondary" data-action="import">Импорт</button><button class="button secondary danger" data-action="reset">Загрузить опубликованную версию</button></div></div><div class="surface publish-card"><h2>Публикация для всех посетителей</h2><p>Изменения станут доступны всем посетителям после публикации.</p><div class="publish-actions"><button class="button primary" data-action="publish">Опубликовать на сайте</button></div></div>'}
+function publicationRows(rows){
+ const kinds={add:['Добавление','change-add'],update:['Изменение','change-update'],remove:['Удаление','change-remove'],order:['Порядок','change-order']};
+ return rows.map(row=>{const [label,cls]=kinds[row.kind];return '<article class="change-row"><div class="change-head"><div><div class="change-context">'+e(row.group)+'</div><h3>'+e(row.title)+'</h3></div><span class="change-badge '+cls+'">'+label+'</span></div>'+(row.details.length?'<div class="change-details">'+row.details.map(d=>'<div class="change-field"><span class="change-label">'+e(d.label)+'</span>'+(row.kind==='add'?'<span class="change-new">'+e(d.after)+'</span>':'<div class="change-values"><span class="change-old">'+e(d.before)+'</span><span class="change-arrow" aria-hidden="true">→</span><span class="change-new">'+e(d.after)+'</span></div>')+'</div>').join('')+'</div>':'')+'</article>'}).join('');
+}
+function publishView(){
+ const {rows}=currentChanges(),count=rows.length,conflict=count>0&&revision!==publishedRevision,blocked=!count||!remote||conflict||publishing;
+ panel.innerHTML='<div class="surface publish-card changes-card"><div class="changes-heading"><h2>Изменения к публикации</h2><span class="change-total">'+count+'</span></div>'+
+ (count?'<div class="change-list">'+publicationRows(rows)+'</div>':'<div class="changes-empty"><span class="changes-check" aria-hidden="true">✓</span><h3>Нет изменений</h3></div>')+
+ (conflict?'<p class="changes-warning" role="alert">Опубликованная версия изменилась. Экспортируйте черновик, затем загрузите актуальную версию и внесите изменения повторно.</p>':'')+
+ '<div class="publish-actions changes-actions"><button class="button primary" data-action="publish" '+(blocked?'disabled':'')+'>'+(publishing?'Публикуем…':'Опубликовать изменения'+(count?' ('+count+')':''))+'</button>'+(count?'<button class="button secondary danger" data-action="reset" '+(publishing?'disabled':'')+'>Отменить все изменения</button>':'')+'</div></div>'+
+ '<details class="surface publish-card backup-card"><summary>Резервная копия и импорт</summary><div class="publish-actions"><button class="button secondary" data-action="export">Экспортировать каталог JSON</button><button class="button secondary" data-action="import" '+(publishing?'disabled':'')+'>Импорт</button></div></details>';
+}
 function render(){if(!unlocked)return;document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));$('#pageTitle').textContent=names[tab];({products,categories,banners,settings,publish:publishView}[tab])()}
-function changeTab(next){tab=next;render()}
+let fetchingPublished=false;
+async function refreshPublished(){
+  if(!unlocked||fetchingPublished||publishing)return;fetchingPublished=true;const g=generation;
+  try{const r=await C.published();if(g!==generation||!unlocked||publishing)return;if(!r.remote){remote=false;environment();if(tab==='publish')render();return}
+    const hadChanges=currentChanges().rows.length>0;
+    publishedContent=r.content;publishedRevision=r.revision;remote=true;
+    if(!hadChanges){content=r.content;revision=r.revision;C.save(content,revision)}
+    else if(!currentChanges().rows.length){revision=r.revision;C.save(content,revision)}
+    environment();if(tab==='publish')render();
+  }catch(err){if(g===generation&&unlocked)notify(err.message,true)}finally{fetchingPublished=false}
+}
+function changeTab(next){tab=next;render();if(next==='publish')refreshPublished()}
 $('#nav').onclick=ev=>{const b=ev.target.closest('[data-tab]');if(b)changeTab(b.dataset.tab)};$('#openPublish').onclick=()=>changeTab('publish');
 function download(){const blob=new Blob([JSON.stringify(C.clean(content),null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='content.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000)}
 $('#importFile').onchange=async ev=>{const f=ev.target.files[0];if(!unlocked||!f)return;try{const imported=C.clean(JSON.parse(await f.text()));if(confirm('Заменить текущий черновик содержимым файла?')&&persist(imported))render()}catch(err){notify(err.message,true)}finally{ev.target.value=''}};
 panel.onclick=async ev=>{if(!unlocked)return;const b=ev.target.closest('[data-action]');if(!b)return;const action=b.dataset.action, key=b.dataset.id;
  if(action==='export'){download();return}if(action==='import'){$('#importFile').click();return}
- if(action==='reset'){if(!confirm('Заменить локальный черновик актуальной опубликованной версией?'))return;try{const result=await C.published();if(C.configured()&&!result.remote)throw Error('База недоступна. Черновик сохранён.');revision=result.revision;remote=result.remote;if(persist(result.content)){environment();render()}}catch(err){notify(err.message,true)}return}
- if(action==='publish'){if(!confirm('Опубликовать текущий черновик для всех посетителей сайта?'))return;b.disabled=true;try{const session=await C.verifySession();if(!unlocked||!session){lock('Сессия завершена. Войдите снова.');return}token=session.access_token;revision=await C.publish(content,revision,token);if(!unlocked)return;C.save(content,revision);notify('Изменения опубликованы');render()}catch(err){notify(err.message,true);b.disabled=false}return}
+ if(action==='reset'){
+   if(publishing||!confirm('Отменить все неопубликованные изменения?'))return;
+   const g=generation;
+   try{const r=await C.published();if(g!==generation||!unlocked)return;if(!r.remote)throw Error('База недоступна. Черновик сохранён.');publishedContent=r.content;publishedRevision=r.revision;revision=r.revision;remote=true;if(persist(r.content)){notify('Изменения отменены');render()}}catch(err){notify(err.message,true)}return;
+ }
+ if(action==='publish'){
+   if(publishing)return;const initial=currentChanges();if(!initial.rows.length||!remote||revision!==publishedRevision)return;
+   if(!confirm('Опубликовать '+initial.rows.length+' изменений для всех посетителей сайта?'))return;
+   const g=generation, snapshot=C.clean(content), expected=revision, delta=initial.delta;let failed=false;publishing=true;render();
+   try{
+     C.assertFilePaths(snapshot);
+     const session=await C.verifySession();if(g!==generation||!unlocked)return;
+     if(!session){lock('Сессия завершена. Войдите снова.');return}token=session.access_token;
+     const rev=await C.publishDelta(delta,expected,token);if(g!==generation||!unlocked)return;
+     publishedContent=snapshot;publishedRevision=rev;revision=rev;C.save(content,revision);environment();notify('Изменения опубликованы');
+   }catch(err){if(g===generation&&unlocked){failed=true;notify(err.message,true)}}
+   finally{if(g===generation){publishing=false;render();if(failed)void refreshPublished()}}return;
+ }
  if(!['products','categories','banners'].includes(tab))return;
  const list=content[tab],idx=list.findIndex(x=>x.id===key),item=list[idx];
  if(action==='add'){const x=newItem();if(x)openEditor(x,true);return}
@@ -67,7 +107,7 @@ panel.onclick=async ev=>{if(!unlocked)return;const b=ev.target.closest('[data-ac
 const authScreen=$('#authScreen'),authForm=$('#authForm'),authChecking=$('#authChecking'),authError=$('#authError'),layout=$('#adminLayout');
 function showError(message){authError.textContent=message||'';authError.hidden=!message}
 function lock(message=''){
-  generation++;unlocked=false;token=null;content=undefined;revision=null;edit=null;remote=false;
+  generation++;unlocked=false;token=null;content=undefined;publishedContent=undefined;publishedRevision=null;revision=null;edit=null;remote=false;publishing=false;
   layout.hidden=true;layout.inert=true;if(dialog.open)dialog.close();panel.innerHTML='';fields.innerHTML='';
   $('#toast').hidden=true;authScreen.hidden=false;authChecking.hidden=true;authForm.hidden=false;authForm.reset();showError(message);
 }
@@ -75,8 +115,8 @@ async function unlock(session){
   const g=++generation;authForm.hidden=true;authChecking.hidden=false;authChecking.textContent='Загружаем каталог…';showError('');
   C.migrateDraft();const r=await C.published();if(g!==generation)return;
   if(!r.remote)throw Error('База недоступна. Попробуйте войти позже.');
-  const d=C.draft();content=d?.content||r.content;revision=d?(d.revision??(r.revision===0?0:null)):r.revision;remote=true;token=session.access_token;
-  if(!d)C.save(content,revision);tab='products';search='';categoryFilter='';unlocked=true;environment();render();
+  publishedContent=r.content;publishedRevision=r.revision;const d=C.draft();content=d?.content||r.content;revision=d?(d.revision??(r.revision===0?0:null)):r.revision;remote=true;token=session.access_token;if(!currentChanges().rows.length)revision=publishedRevision;
+  if(!d||d.revision!==revision)C.save(content,revision);tab='products';search='';categoryFilter='';unlocked=true;environment();render();
   layout.inert=false;layout.hidden=false;authScreen.hidden=true;
 }
 authForm.onsubmit=async ev=>{

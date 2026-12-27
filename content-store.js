@@ -47,7 +47,7 @@
     const c=cfg();if(!c)throw Error('Supabase ещё не подключён.');
     const {token,headers,...rest}=options;
     const r=await fetch(c.url+path,{...rest,headers:{apikey:c.key,...(token?{Authorization:'Bearer '+token}:{}),...headers},signal:AbortSignal.timeout(10000)});
-    if(!r.ok)throw Error('Сервер отклонил запрос ('+r.status+'). Проверьте подключение и права доступа.');
+    if(!r.ok){const er=Error('Сервер отклонил запрос ('+r.status+'). Проверьте подключение, права доступа и версию каталога.');er.status=r.status;throw er}
     return r.status===204?null:r.json();
   }
   async function defaults(){
@@ -100,11 +100,14 @@
     return verifying;
   }
   async function logout(){const s=readSession();forgetSession();await revoke(s)}
-  async function publish(content,revision,token){
+  async function publishDelta(delta,revision,token){
     if(!token||!Number.isInteger(revision))throw Error('Войдите как администратор и загрузите актуальную версию.');
-    const rows=await request('/rest/v1/rolloni_content?id=eq.site&revision=eq.'+revision,{method:'PATCH',token,headers:{'Content-Type':'application/json',Prefer:'return=representation'},body:JSON.stringify({payload:assertFilePaths(clean(content)),revision:revision+1})});
-    if(!Array.isArray(rows)||rows.length!==1)throw Error('Версия сайта изменилась или нет прав. Сохраните экспорт и загрузите актуальное меню.');
-    return rows[0].revision;
+    if(!delta||typeof delta!=='object'||Array.isArray(delta)||!Object.keys(delta).length)throw Error('Нет изменений для публикации.');
+    let response;
+    try{response=await request('/rest/v1/rpc/rolloni_apply_changes',{method:'POST',token,headers:{'Content-Type':'application/json'},body:JSON.stringify({p_revision:revision,p_changes:delta})})}
+    catch(err){if(err.status===404)throw Error('Обновление базы ещё не установлено. Выполните SQL-миграцию 003_publish_delta.sql в Supabase.');throw err}
+    const next=Number(response);if(next!==revision+1)throw Error('Сервер не подтвердил новую версию. Обновите список изменений.');
+    return next;
   }
-  root.RolloniContent={clean,esc,image,filePath,assertFilePaths,draft,save,clear,defaults,published,configured:()=>!!cfg(),login,isAdmin,verifySession,logout,forgetSession,migrateDraft,publish};
+  root.RolloniContent={clean,esc,image,filePath,assertFilePaths,draft,save,clear,defaults,published,configured:()=>!!cfg(),login,isAdmin,verifySession,logout,forgetSession,migrateDraft,publishDelta};
 })(window);
