@@ -185,3 +185,18 @@ function renderPoints(){title.textContent='Program lojalnościowy';body.innerHTM
 function renderInfo(type){const content={location:['Adres restauracji','ul. Przykładowa 12, Warszawa. Adres demonstracyjny — rzeczywisty lokal zostanie podany przed uruchomieniem sprzedaży.'],delivery:['Dostawa i odbiór','Wybierz dostawę lub odbiór osobisty podczas składania zamówienia. Obszary, opłaty i godziny zostaną ustalone dla konkretnego lokalu.'],offers:['Promocje','Aktualne propozycje znajdziesz na banerach na stronie głównej. Zasady rzeczywistych promocji zostaną dodane po zatwierdzeniu oferty.'],about:['O nas','Rolloni.pl to robocza marka naszego projektu restauracji. Menu, ceny i zdjęcia są demonstracyjne. Dane lokalu zostaną uzupełnione przed uruchomieniem sprzedaży.']};const [heading,copy]=content[type]||content.about;title.textContent=heading;body.innerHTML='<p>'+copy+'</p>'}
 
 document.querySelector('header .brand').addEventListener('click',resetSearch);
+
+/* Brand palette preference, kept locally in this browser. */
+(()=>{
+ const root=document.documentElement;
+ const buttons=[...document.querySelectorAll('[data-theme-choice]')];
+ function applyTheme(theme,persist=false){
+   const selected=theme==='red'?'red':'mint';
+   root.dataset.theme=selected;
+   buttons.forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.themeChoice===selected)));
+   if(persist)try{localStorage.setItem('rolloni-theme',selected)}catch{}
+ }
+ applyTheme(root.dataset.theme);
+ buttons.forEach(button=>button.addEventListener('click',()=>applyTheme(button.dataset.themeChoice,true)));
+ window.addEventListener('storage',event=>{if(event.key==='rolloni-theme')applyTheme(event.newValue)});
+})();
