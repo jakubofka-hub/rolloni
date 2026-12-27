@@ -285,3 +285,24 @@ body{background:#fff;accent-color:var(--accent)}
 .cutout-roll-shrimp{background-image:url('products/roll-shrimp.webp')}
 .cutout-roll-crispy{background-image:url('products/roll-crispy.webp')}
 .cutout-roll-salmon{background-image:url('products/roll-salmon.webp')}
+
+/* Gentle 10% photo zoom when hovering anywhere on a product card. */
+@media (hover: hover) and (pointer: fine) {
+  .product .product-photo .photo {
+    transform: translateY(-50%) scale(1);
+    transform-origin: center;
+    transition: transform 650ms ease-in-out;
+  }
+  .product .product-photo .photo.cutout {
+    transform: scale(1);
+  }
+  .product:hover .product-photo .photo {
+    transform: translateY(-50%) scale(1.1);
+  }
+  .product:hover .product-photo .photo.cutout {
+    transform: scale(1.1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .product .product-photo .photo { transition: none; }
+}
