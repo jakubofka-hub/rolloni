@@ -1,7 +1,7 @@
 /* Shared content model: no executable markup in content, local drafts are never public. */
 (function(root){
   'use strict';
-  const LOCAL='rolloni-admin-draft-v1', MAX=4_000_000;
+  const LOCAL='rolloni-admin-draft-v1', SESSION='rolloni-admin-session-v2', MAX=4_000_000;
   const base=new URL('.',document.currentScript.src);
   const text=(x,max=1000)=>typeof x==='string'?x.slice(0,max):'';
   const id=x=>typeof x==='string'&&/^[a-z0-9][a-z0-9-]{0,63}$/.test(x);
@@ -57,16 +57,54 @@
     if(cfg()){try{const rows=await request('/rest/v1/rolloni_content?id=eq.site&select=payload,revision');if(rows[0]?.payload)return {content:clean(rows[0].payload),revision:rows[0].revision,remote:true};if(rows[0])return {content:await defaults(),revision:rows[0].revision,remote:true}}catch(e){console.warn('ROLLONI: published content unavailable',e)}}
     return {content:await defaults(),revision:null,remote:false};
   }
-  function draft(){try{const x=root.localStorage.getItem(LOCAL);if(x){const p=JSON.parse(x);return {content:clean(p.content),revision:p.revision??null}}}catch{}return null}
-  function save(content,revision){const p={content:clean(content),revision:revision??null};root.localStorage.setItem(LOCAL,JSON.stringify(p));return p}
-  function clear(){root.localStorage.removeItem(LOCAL)}
-  async function login(email,password){const r=await request('/auth/v1/token?grant_type=password',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,password})});return r.access_token}
-  async function isAdmin(token){const r=await request('/rest/v1/rolloni_admins?select=user_id',{token});return Array.isArray(r)&&r.length>0}
+  function readSession(){
+    try{const x=JSON.parse(root.sessionStorage.getItem(SESSION)||'null');return x&&typeof x.access_token==='string'&&typeof x.refresh_token==='string'&&Number.isFinite(x.expires_at)&&typeof x.user_id==='string'?x:null}catch{return null}
+  }
+  function forgetSession(){try{root.sessionStorage.removeItem(SESSION)}catch{}}
+  function sessionValue(r,previousId){
+    const x={access_token:r?.access_token,refresh_token:r?.refresh_token,expires_at:Number(r?.expires_at)||Math.floor(Date.now()/1000)+Number(r?.expires_in),user_id:r?.user?.id||previousId};
+    if(typeof x.access_token!=='string'||typeof x.refresh_token!=='string'||!Number.isFinite(x.expires_at)||typeof x.user_id!=='string')throw Error('Не удалось получить сессию.');
+    return x;
+  }
+  function saveSession(s){root.sessionStorage.setItem(SESSION,JSON.stringify(s));return s}
+  function draftKey(){const x=readSession();return x?LOCAL+'-'+x.user_id:LOCAL}
+  function migrateDraft(){const key=draftKey();if(key===LOCAL)return;const old=root.localStorage.getItem(LOCAL);if(old&&!root.localStorage.getItem(key))root.localStorage.setItem(key,old);if(old)root.localStorage.removeItem(LOCAL)}
+  function draft(){try{const x=root.localStorage.getItem(draftKey());if(x){const p=JSON.parse(x);return {content:clean(p.content),revision:p.revision??null}}}catch{}return null}
+  function save(content,revision){const p={content:clean(content),revision:revision??null};root.localStorage.setItem(draftKey(),JSON.stringify(p));return p}
+  function clear(){root.localStorage.removeItem(draftKey())}
+  async function isAdmin(token,userId){if(!token)return false;const r=await request('/rest/v1/rolloni_admins?select=user_id',{token});return Array.isArray(r)&&r.some(x=>typeof x.user_id==='string'&&(!userId||x.user_id===userId))}
+  async function revoke(s){if(!s?.access_token)return;await request('/auth/v1/logout?scope=local',{method:'POST',token:s.access_token})}
+  async function login(email,password){
+    forgetSession();
+    const r=await request('/auth/v1/token?grant_type=password',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,password})});
+    const x=sessionValue(r);
+    try{if(!await isAdmin(x.access_token,x.user_id))throw Error('У этой учётной записи нет доступа администратора.');saveSession(x);return x}
+    catch(err){forgetSession();try{await revoke(x)}catch{}throw err}
+  }
+  let verifying=null;
+  function verifySession(){
+    if(verifying)return verifying;
+    verifying=(async()=>{
+      const old=readSession();if(!old)return null;
+      try{
+        let x=old;
+        if(x.expires_at<=Date.now()/1000+90){
+          const r=await request('/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({refresh_token:x.refresh_token})});
+          x=sessionValue(r,old.user_id);if(x.user_id!==old.user_id)throw Error('Сессия изменена.');
+        }
+        if(!await isAdmin(x.access_token,x.user_id))throw Error('Нет доступа администратора.');
+        if(readSession()?.access_token!==old.access_token)return null;
+        return saveSession(x);
+      }catch(err){if(readSession()?.access_token===old.access_token)forgetSession();return null}
+    })().finally(()=>{verifying=null});
+    return verifying;
+  }
+  async function logout(){const s=readSession();forgetSession();await revoke(s)}
   async function publish(content,revision,token){
     if(!token||!Number.isInteger(revision))throw Error('Войдите как администратор и загрузите актуальную версию.');
     const rows=await request('/rest/v1/rolloni_content?id=eq.site&revision=eq.'+revision,{method:'PATCH',token,headers:{'Content-Type':'application/json',Prefer:'return=representation'},body:JSON.stringify({payload:assertFilePaths(clean(content)),revision:revision+1})});
     if(!Array.isArray(rows)||rows.length!==1)throw Error('Версия сайта изменилась или нет прав. Сохраните экспорт и загрузите актуальное меню.');
     return rows[0].revision;
   }
-  root.RolloniContent={clean,esc,image,filePath,assertFilePaths,draft,save,clear,defaults,published,configured:()=>!!cfg(),login,isAdmin,publish};
+  root.RolloniContent={clean,esc,image,filePath,assertFilePaths,draft,save,clear,defaults,published,configured:()=>!!cfg(),login,isAdmin,verifySession,logout,forgetSession,migrateDraft,publish};
 })(window);

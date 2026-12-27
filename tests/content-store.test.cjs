@@ -1,6 +1,6 @@
 const assert=require('node:assert/strict'), vm=require('node:vm'), fs=require('node:fs'),path=require('node:path');
 const dir=path.join(__dirname,'..','dist'), seed=JSON.parse(fs.readFileSync(path.join(dir,'content.json')));
-const storage=new Map(), window={localStorage:{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)}};
+const storage=new Map(), sessions=new Map(), window={sessionStorage:{getItem:k=>sessions.get(k),setItem:(k,v)=>sessions.set(k,v),removeItem:k=>sessions.delete(k)},localStorage:{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)}};
 const context={window,document:{currentScript:{src:'https://example.test/rolloni/content-store.js'}}, URL,AbortSignal,atob,console,fetch:async(url)=>({ok:true,json:async()=>structuredClone(seed)})};
 vm.runInNewContext(fs.readFileSync(path.join(dir,'content-store.js'),'utf8'),context);
 const C=window.RolloniContent;
