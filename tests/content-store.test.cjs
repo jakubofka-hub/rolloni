@@ -13,9 +13,9 @@ for(const malformed of [s=>s.products[0].price=-1,s=>s.products[0].category='now
 window.ROLLONI_CONFIG={supabaseUrl:'https://example.test',publishableKey:'sb_secret_not_public'};assert.equal(C.configured(),false);
 window.ROLLONI_CONFIG={supabaseUrl:'https://example.test',publishableKey:'sb_publishable_example'};assert.equal(C.configured(),true);
 const localPhoto=structuredClone(modified);localPhoto.products[0].image='data:image/webp;base64,AAAA';C.save(localPhoto,null);assert.equal(C.draft().content.products[0].image,localPhoto.products[0].image);assert.throws(()=>C.assertFilePaths(localPhoto));assert.throws(()=>C.assertFilePaths({...modified,settings:{...modified.settings,logo:'https://example.test/a.webp'}}));assert.equal(C.filePath('products/fish.webp'),'products/fish.webp');assert.equal(C.filePath('../fish.webp'),'');assert.equal(C.filePath('https://example.test/a.webp'),'');C.clear();
-let called=false;
-context.fetch=async(url,opt)=>{called=true;assert.equal(opt.method,'PATCH');assert.equal(opt.headers.Authorization,'Bearer token');assert.match(url,/revision=eq.4/);assert.equal(JSON.parse(opt.body).revision,5);return {ok:true,status:200,json:async()=>[{revision:5}]}};
-await assert.rejects(C.publish(modified,4,''));assert.equal(called,false);await assert.rejects(C.publish(localPhoto,4,'token'));assert.equal(called,false);assert.equal(await C.publish(modified,4,'token'),5);
-context.fetch=async()=>({ok:true,status:200,json:async()=>[]});await assert.rejects(C.publish(modified,4,'token'));
+let called=false; const delta={products:{update:[{id:modified.products[0].id,set:{price:modified.products[0].price}}]}};
+context.fetch=async(url,opt)=>{called=true;assert.equal(opt.method,'POST');assert.equal(opt.headers.Authorization,'Bearer token');assert.match(url,/rpc\/rolloni_apply_changes$/);assert.deepEqual(JSON.parse(opt.body),{p_revision:4,p_changes:delta});return {ok:true,status:200,json:async()=>5}};
+await assert.rejects(C.publishDelta(delta,4,''));assert.equal(called,false);await assert.rejects(C.publishDelta({},4,'token'));assert.equal(called,false);assert.equal(await C.publishDelta(delta,4,'token'),5);
+context.fetch=async()=>({ok:true,status:200,json:async()=>[]});await assert.rejects(C.publishDelta(delta,4,'token'));
 console.log('PASS: 37 products, 10 categories, 6 banners; draft isolation; validation; public-key restrictions; publish revision and conflict');
 })().catch(err=>{console.error(err);process.exit(1)});

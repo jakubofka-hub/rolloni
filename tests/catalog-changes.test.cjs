@@ -1,0 +1,14 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+require('../dist/admin/changes.js');
+const C=global.RolloniChanges,seed=JSON.parse(fs.readFileSync(path.join(__dirname,'../dist/content.json')));
+const same=(a,b)=>assert.deepEqual(a,b);
+let next=structuredClone(seed);
+same(C.build(seed,next),{delta:{},rows:[]});
+next.products[0].price+=1;let d=C.build(seed,next);same(d.delta,{products:{update:[{id:next.products[0].id,set:{price:next.products[0].price}}]}});assert.equal(d.rows.length,1);same(d.rows[0].details.map(x=>x.label),['Цена']);
+next.products[0].price=seed.products[0].price;same(C.build(seed,next).rows,[]);
+next.products.splice(1,1);d=C.build(seed,next);same(d.delta,{products:{remove:[seed.products[1].id]}});assert.equal(d.rows.length,1);
+next=structuredClone(seed);next.products.push({...next.products[0],id:'product-test',name:'Test'});d=C.build(seed,next);same(d.delta,{products:{add:[next.products.at(-1)]}});assert.equal(d.rows.length,1);
+next=structuredClone(seed);[next.banners[0],next.banners[1]]=[next.banners[1],next.banners[0]];d=C.build(seed,next);same(d.delta,{banners:{order:next.banners.map(x=>x.id)}});assert.equal(d.rows[0].kind,'order');
+next=structuredClone(seed);next.settings.phone='test';same(C.build(seed,next).delta,{settings:{phone:'test'}});
+next=structuredClone(seed);next.products[0].visible=false;next.categories[0].name='changed';d=C.build(seed,next);same(d.delta,{products:{update:[{id:next.products[0].id,set:{visible:false}}]},categories:{update:[{id:next.categories[0].id,set:{name:'changed'}}]}});assert.equal(d.rows.length,2);
+console.log('PASS: unchanged, reverted, price-only, removal, addition, reorder, settings, visibility and combined delta');
