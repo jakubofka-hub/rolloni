@@ -289,18 +289,24 @@ body{background:#fff;accent-color:var(--accent)}
 /* Gentle 10% photo zoom when hovering anywhere on a product card. */
 @media (hover: hover) and (pointer: fine) {
   .product .product-photo .photo {
-    transform: translateY(-50%) scale(1);
     transform-origin: center;
     transition: transform 650ms ease-in-out;
   }
-  .product .product-photo .photo.cutout {
-    transform: scale(1);
+  .product .product-photo .photo:not(.cutout) {
+    transform: translateY(-50%) scale(1);
   }
-  .product:hover .product-photo .photo {
+  .product:hover .product-photo .photo:not(.cutout) {
     transform: translateY(-50%) scale(1.1);
   }
+  /* Keep the transparent photo on the same composited layer before,
+     during and after hover; never animate its position. */
+  .product .product-photo .photo.cutout {
+    transform: translate3d(0, 0, 0) scale(1);
+    will-change: transform;
+    backface-visibility: hidden;
+  }
   .product:hover .product-photo .photo.cutout {
-    transform: scale(1.1);
+    transform: translate3d(0, 0, 0) scale(1.1);
   }
 }
 @media (prefers-reduced-motion: reduce) {
