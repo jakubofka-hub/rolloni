@@ -48,18 +48,61 @@ window.addEventListener('scroll',scheduleHeader,{passive:true});window.addEventL
 new ResizeObserver(scheduleHeader).observe(siteShell);
 refreshHeader();updateCart();
 
-/* Paired promotional banners with automatic rotation. */
+/* Continuous promotional carousel: one slide every five seconds. */
 (()=>{
  const track=document.getElementById('promoTrack'), viewport=document.getElementById('promoViewport'), dots=document.getElementById('promoDots');
- const slides=[...track.children];let current=0,timer,startX=0,startY=0;
- const mobile=()=>window.innerWidth<=720,step=()=>mobile()?1:2;
- function show(){const n=step();slides.forEach((s,i)=>{const active=i>=current&&i<current+n;s.hidden=!active;s.setAttribute('aria-hidden',String(!active));s.querySelectorAll('button').forEach(b=>b.tabIndex=active?0:-1)});dots.replaceChildren();for(let i=0;i<slides.length;i+=n){let dot=document.createElement('button');dot.className='promo-dot';dot.type='button';dot.setAttribute('aria-label','Przejdź do zestawu banerów '+(i/n+1));dot.setAttribute('aria-current',String(i===current));dot.onclick=()=>{current=i;show();auto()};dots.append(dot)}}
- function move(d){current=(current+d*step()+slides.length)%slides.length;show()}
- function auto(){clearInterval(timer);if(!document.hidden)timer=setInterval(()=>move(1),5000)}
- document.getElementById('promoPrev').onclick=()=>{move(-1);auto()};document.getElementById('promoNext').onclick=()=>{move(1);auto()};
- viewport.addEventListener('pointerdown',e=>{startX=e.clientX;startY=e.clientY});
- viewport.addEventListener('pointerup',e=>{const x=e.clientX-startX,y=e.clientY-startY;if(Math.abs(x)>50&&Math.abs(x)>Math.abs(y)){move(x<0?1:-1);auto()}});
- window.addEventListener('resize',()=>{current=Math.floor(current/step())*step();show()});document.addEventListener('visibilitychange',auto);show();auto();
+ const slides=[...track.children], count=slides.length;
+ if(!count)return;
+ const originals=slides.map(s=>s.cloneNode(true));
+ track.prepend(...originals.map(s=>s.cloneNode(true)));
+ track.append(...originals.map(s=>s.cloneNode(true)));
+ const all=[...track.children];
+ const mod=n=>(n%count+count)%count;
+ const reduced=window.matchMedia('(prefers-reduced-motion: reduce)');
+ const mobile=()=>window.innerWidth<=720;
+ let current=0,position=count,timer,settleTimer,dragStart=null;
+ const dotButtons=slides.map((_,i)=>{
+   const dot=document.createElement('button');
+   dot.className='promo-dot';dot.type='button';
+   dot.setAttribute('aria-label','Przejdź do slajdu '+(i+1));
+   dot.onclick=()=>{let delta=i-current;if(delta>count/2)delta-=count;if(delta<-count/2)delta+=count;move(delta);auto()};
+   dots.append(dot);return dot;
+ });
+ const stride=()=>all.length>1?all[1].getBoundingClientRect().left-all[0].getBoundingClientRect().left:all[0].getBoundingClientRect().width;
+ function update(){
+   const visible=mobile()?1:Math.min(count,2);
+   all.forEach((s,i)=>{const active=i>=position&&i<position+visible;s.setAttribute('aria-hidden',String(!active));s.inert=!active;s.querySelectorAll('button').forEach(b=>b.tabIndex=active?0:-1)});
+   dotButtons.forEach((dot,i)=>dot.setAttribute('aria-current',String(i===current)));
+ }
+ function place(animate){
+   track.classList.toggle('no-motion',!animate||reduced.matches);
+   track.style.setProperty('--promo-offset',(-position*stride())+'px');
+   update();
+ }
+ function settle(){
+   clearTimeout(settleTimer);settleTimer=undefined;
+   position=count+current;place(false);
+   // Commit the invisible loop reset before a new animated movement.
+   void track.offsetWidth;
+ }
+ function move(delta){
+   if(!delta)return;
+   if(settleTimer)settle();
+   current=mod(current+delta);
+   position+=delta;
+   place(true);
+   settleTimer=setTimeout(settle,reduced.matches?0:600);
+ }
+ function auto(){clearInterval(timer);if(!document.hidden&&count>1)timer=setInterval(()=>move(1),5000)}
+ document.getElementById('promoPrev').onclick=()=>{move(-1);auto()};
+ document.getElementById('promoNext').onclick=()=>{move(1);auto()};
+ viewport.addEventListener('pointerdown',e=>{dragStart={x:e.clientX,y:e.clientY}});
+ viewport.addEventListener('pointercancel',()=>{dragStart=null});
+ viewport.addEventListener('pointerup',e=>{if(!dragStart)return;const x=e.clientX-dragStart.x,y=e.clientY-dragStart.y;dragStart=null;if(Math.abs(x)>50&&Math.abs(x)>Math.abs(y)){move(x<0?1:-1);auto()}});
+ window.addEventListener('resize',settle);
+ if(typeof ResizeObserver!=='undefined')new ResizeObserver(settle).observe(viewport);
+ document.addEventListener('visibilitychange',auto);
+ settle();auto();
 })();
 /* Product details. Recipe and nutrition data are sample content only. */
 const recipeSamples={
