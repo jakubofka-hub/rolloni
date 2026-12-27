@@ -3,10 +3,25 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
-<title>ROLLONI · Редактор сайта</title><link rel="stylesheet" href="admin.css?v=1">
+<title>ROLLONI · Редактор сайта</title><link rel="stylesheet" href="admin.css?v=2">
 </head>
 <body>
-<div class="layout">
+<section class="auth-screen" id="authScreen" aria-labelledby="authTitle">
+  <div class="auth-card">
+    <img class="auth-logo" src="../rolloni-logo-smile.webp" alt="ROLLONI.PL">
+    <h1 id="authTitle">Вход в админ-панель</h1>
+    <p class="muted" id="authChecking" role="status">Проверяем доступ…</p>
+    <form id="authForm" hidden>
+      <label class="field"><span>Email</span><input id="authEmail" name="email" type="email" autocomplete="username" required></label>
+      <label class="field"><span>Пароль</span><input name="password" type="password" autocomplete="current-password" required></label>
+      <p class="auth-error" id="authError" role="alert" hidden></p>
+      <button class="button primary auth-submit" type="submit">Войти</button>
+    </form>
+    <a class="auth-back" href="../">Вернуться на сайт</a>
+    <noscript>Для входа включите JavaScript.</noscript>
+  </div>
+</section>
+<div class="layout" id="adminLayout" hidden inert>
 <aside class="sidebar">
 <a href="../" class="brand"><img src="../rolloni-logo-smile.webp" alt="ROLLONI.PL"><span>УПРАВЛЕНИЕ САЙТОМ</span></a>
 <nav id="nav" aria-label="Разделы редактора">
@@ -19,7 +34,7 @@
 <div class="side-footer"><div class="status-dot"></div><span id="sideStatus">Черновик</span><a href="../" target="_blank" rel="noopener">Открыть сайт ↗</a></div>
 </aside>
 <main class="workspace">
-<header class="topbar"><div><div class="breadcrumb">ROLLONI / Сайт</div><h1 id="pageTitle">Товары</h1></div><div class="top-actions"><a class="button secondary" href="../?preview=1" target="_blank" rel="noopener">Предпросмотр ↗</a><button type="button" class="button primary" id="openPublish">Публикация</button></div></header>
+<header class="topbar"><div><div class="breadcrumb">ROLLONI / Сайт</div><h1 id="pageTitle">Товары</h1></div><div class="top-actions"><a class="button secondary" href="../?preview=1">Предпросмотр ↗</a><button type="button" class="button primary" id="openPublish">Публикация</button><button type="button" class="button secondary" id="logoutBtn">Выйти</button></div></header>
 <div id="environment" class="notice" role="status">Загрузка каталога…</div>
 <section id="panel" aria-live="polite"></section>
 </main></div>
@@ -30,5 +45,5 @@
 </form></dialog>
 <input type="file" id="importFile" accept="application/json,.json" hidden>
 <div id="toast" class="toast" role="status" hidden></div>
-<script src="../site-config.js?v=2"></script><script src="../content-store.js?v=2"></script><script src="admin.js?v=2"></script>
+<script src="../site-config.js?v=2"></script><script src="../content-store.js?v=3"></script><script src="admin.js?v=3"></script>
 </body></html>

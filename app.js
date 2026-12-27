@@ -1,7 +1,11 @@
 (async function initRolloni(){
 const contentStore=window.RolloniContent, esc=contentStore.esc;
-const preview=new URLSearchParams(location.search).get('preview')==='1';
-const cms=preview&&contentStore.draft()?contentStore.draft().content:(await contentStore.published()).content;
+const previewRequested=new URLSearchParams(location.search).get('preview')==='1';
+const preview=previewRequested&&!!(await contentStore.verifySession());
+if(previewRequested&&!preview){const u=new URL(location.href);u.searchParams.delete('preview');history.replaceState(null,'',u)}
+const draft=preview?contentStore.draft():null;
+const cms=draft?draft.content:(await contentStore.published()).content;
+if(preview){let checking=false;const recheckPreview=async()=>{if(checking)return;checking=true;try{if(!await contentStore.verifySession()){const u=new URL(location.href);u.searchParams.delete('preview');location.replace(u.href)}}finally{checking=false}};window.addEventListener('focus',recheckPreview);window.addEventListener('pageshow',e=>{if(e.persisted)recheckPreview()});setInterval(recheckPreview,60000)}
 const visibleCategories=cms.categories.filter(c=>c.visible), categoryIds=new Set(visibleCategories.map(c=>c.id));
 const data=visibleCategories.map(c=>[c.id,c.name,cms.products.filter(p=>p.visible&&p.category===c.id).map(p=>[p.name,p.quantity,p.description,p.price,p.tile,p.id,p])]);
 const productMeta=p=>[p[1],p[6].weight,p[6].energy].filter(Boolean).join(' / ');
