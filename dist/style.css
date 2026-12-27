@@ -272,3 +272,16 @@ body{background:#fff;accent-color:var(--accent)}
 @container(max-width:1110px){.top{gap:14px}.fulfillment{gap:8px}.mode-btn{padding:10px 11px}.header-actions{gap:10px}.restaurant-address{padding:8px 10px}.restaurant-address small{font-size:10px}}
 @container(max-width:880px){.sticky{--normal-main-height:128px}.top{height:var(--normal-main-height);display:grid;grid-template-columns:auto 1fr;grid-template-rows:66px 54px;gap:0 10px;align-content:center}.top .brand{grid-column:1;grid-row:1}.header-actions{grid-column:2;grid-row:1}.fulfillment{grid-column:1/-1;grid-row:2;justify-content:center}.restaurant-address{flex:1;max-width:320px}.top .brand .brand-logo{height:64px}.compact-header .top .brand .brand-logo{height:60px}}
 @container(max-width:540px){.sticky{--utility-height:34px;--normal-main-height:116px;--compact-main-height:64px}.utility-inner .menu-trigger{width:28px;height:28px}.header-phone{font-size:13px}.header-phone small{font-size:10px}.top{grid-template-rows:62px 48px;gap:0 5px}.top .brand .brand-logo{height:56px;max-width:125px}.header-actions,.compact-header .header-actions{gap:5px}.header-actions .header-action{min-width:40px;padding:0 2px}.action-icon{width:35px;height:35px;border-radius:10px}.action-icon svg{width:20px;height:20px}.header-actions .header-action .action-label{font-size:10px}.mode-btn{font-size:12px;padding:8px 9px;gap:4px}.mode-btn svg{width:17px;height:17px}.fulfillment-switch{padding:3px;border-radius:11px}.restaurant-address{padding:6px;gap:5px}.restaurant-address strong{font-size:11px}.restaurant-address small{font-size:9px}.restaurant-address svg{width:17px;height:17px}.compact-header .top{gap:8px}.compact-header .top .brand .brand-logo{height:49px;max-width:105px}}
+
+/* Individual transparent product photographs; legacy demo photos stay unchanged. */
+.photo.cutout{background-color:transparent;background-size:contain;background-position:center;background-repeat:no-repeat}
+.product-photo:has(.cutout),.detail-visual:has(.cutout){background:#fff}
+.product-photo .photo.cutout,.detail-visual .photo.cutout{inset:0;width:100%;height:100%;aspect-ratio:auto;transform:none;background-size:90% auto}
+.detail-visual .photo.cutout{background-size:90% auto}
+.cart-line .photo.cutout{background-size:contain}
+.cutout-nigiri-fish{background-image:url('products/nigiri-fish.webp')}
+.cutout-nigiri-tuna{background-image:url('products/nigiri-tuna.webp')}
+.cutout-roll-tuna{background-image:url('products/roll-tuna.webp')}
+.cutout-roll-shrimp{background-image:url('products/roll-shrimp.webp')}
+.cutout-roll-crispy{background-image:url('products/roll-crispy.webp')}
+.cutout-roll-salmon{background-image:url('products/roll-salmon.webp')}
