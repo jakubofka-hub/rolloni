@@ -467,3 +467,11 @@ body{background:#fff}
   .promo-track .promo {flex-basis:100%;width:100%}
 }
 @media(prefers-reduced-motion:reduce) {.promo-track {transition:none!important}}
+
+
+/* Content manager image support and private preview label. */
+.cms-banner-image{background-size:cover;background-position:center}
+.promo-carousel.single-promo .promo-track .promo{flex-basis:100%;width:100%}
+.promo-carousel[hidden],.quick-links[hidden],.promo-arrow[hidden]{display:none!important}
+.cms-preview-notice{display:block;background:#f9e9bd;color:#5d470f;text-align:center;padding:8px;font-size:13px;font-weight:650}
+.add:disabled{opacity:.55;cursor:not-allowed}
