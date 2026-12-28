@@ -1,7 +1,7 @@
 /* Compute a minimal catalog delta and a human-readable publication list. */
 (function(root){
   'use strict';
-  const labels={name:'Название',category:'Категория',quantity:'Количество',description:'Описание',price:'Цена',tile:'Демо-фото',image:'Фото',weight:'Вес',energy:'Калорийность',ingredients:'Состав',allergens:'Аллергены',protein:'Белки',fat:'Жиры',carbs:'Углеводы',salt:'Соль',extraIds:'Добавки',ingredientCatalog:'Справочник составляющих',allergenCatalog:'Справочник аллергенов',visible:'Видимость',available:'Доступность',newProduct:'Новинка',verified:'Информация проверена',quick:'Быстрый переход',quickName:'Подпись',title:'Заголовок',subtitle:'Подзаголовок',button:'Кнопка',brand:'Название',phone:'Телефон',phoneNote:'Подпись телефона',address:'Адрес',city:'Город',about:'О ресторане',delivery:'Доставка',seoTitle:'SEO-заголовок',seoDescription:'SEO-описание',footer:'Подвал',logo:'Логотип'};
+  const labels={name:'Название',category:'Категория',quantity:'Количество',description:'Описание',price:'Цена',image:'Фото',weight:'Вес',energy:'Калорийность',ingredients:'Состав',allergens:'Аллергены',protein:'Белки',fat:'Жиры',carbs:'Углеводы',salt:'Соль',extraIds:'Добавки',ingredientCatalog:'Справочник составляющих',allergenCatalog:'Справочник аллергенов',visible:'Видимость',available:'Доступность',newProduct:'Новинка',verified:'Информация проверена',quick:'Быстрый переход',quickName:'Подпись',title:'Заголовок',subtitle:'Подзаголовок',button:'Кнопка',brand:'Название',phone:'Телефон',phoneNote:'Подпись телефона',address:'Адрес',city:'Город',about:'О ресторане',delivery:'Доставка',seoTitle:'SEO-заголовок',seoDescription:'SEO-описание',footer:'Подвал',logo:'Логотип'};
   const names={products:'Товары',categories:'Категории',banners:'Слайд-шоу',settings:'Настройки сайта'};
   const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
   const title=x=>x?.name||x?.title||x?.id||'Без названия';
@@ -32,7 +32,7 @@
       for(const x of after){
         const prev=old.get(x.id);if(!prev)continue;
         const set={},details=[];
-        for(const k of new Set([...Object.keys(prev),...Object.keys(x)])){if(k!=='id'&&!same(prev[k],x[k])){set[k]=x[k]??null;details.push(detail(k,prev[k],x[k]))}}
+        for(const k of new Set([...Object.keys(prev),...Object.keys(x)])){if(k!=='id'&&k!=='tile'&&!same(prev[k],x[k])){set[k]=x[k]??null;details.push(detail(k,prev[k],x[k]))}}
         if(details.length){(ops.update||=[]).push({id:x.id,set});rows.push({group:names[group],kind:'update',title:title(x),details})}
       }
       const natural=before.filter(x=>next.has(x.id)).map(x=>x.id).concat(added.map(x=>x.id));
@@ -72,6 +72,7 @@
           item={id};
           for(const k of new Set([...Object.keys(ours),...Object.keys(theirs),...Object.keys(old||{})])){
             if(k==='id')continue;
+            if(k==='tile'){if(theirs[k]!==undefined)item[k]=theirs[k];continue;}
             const x=pick(prefix+'/'+k,names[group],label+' · '+fieldLabel(k),old?.[k],ours[k],theirs[k],k);
             if(x!==undefined)item[k]=structuredClone(x);
           }
