@@ -364,6 +364,22 @@ body{background:#fff;accent-color:var(--accent)}
   --theme-banner-dark:#3b255b; --theme-banner-dark-mid:#3b255bed; --theme-banner-dark-end:#3b255b70;
   --theme-banner-alt:#7853a1; --theme-banner-alt-mid:#7853a1ed; --theme-banner-alt-end:#7853a170;
 }
+:root[data-theme="gold"] {
+  --theme-primary:#9b6b16;
+  --theme-highlight:#bd9135;
+  --theme-hover:#78500d;
+  --theme-fill:#f0dfb8;
+  --theme-fill-hover:#e6cc91;
+  --theme-soft:#f7ecd5;
+  --theme-tint:#fffbf2;
+  --theme-line:#eadebf;
+  --theme-ink:#704b0c;
+  --theme-muted:#826d49;
+  --theme-shadow:#9b6b1620;
+  --theme-banner:#8c641f; --theme-banner-mid:#8c641fed; --theme-banner-end:#8c641f70;
+  --theme-banner-dark:#50350e; --theme-banner-dark-mid:#50350eed; --theme-banner-dark-end:#50350e70;
+  --theme-banner-alt:#9e7939; --theme-banner-alt-mid:#9e7939ed; --theme-banner-alt-end:#9e793970;
+}
 body{background:#fff}
 .utility-inner{gap:12px}
 .theme-switch{display:flex;align-items:center;gap:4px;padding:2px 4px;border:1px solid var(--line);border-radius:999px;background:#fff;flex:none;margin-left:auto}
@@ -374,6 +390,7 @@ body{background:#fff}
 .theme-switch button[data-theme-choice="mint"]{--swatch:#05796d}
 .theme-switch button[data-theme-choice="red"]{--swatch:#d93c2c}
 .theme-switch button[data-theme-choice="purple"]{--swatch:#7440b5}
+.theme-switch button[data-theme-choice="gold"]{--swatch:#9b6b16}
 .theme-switch button:hover{background:var(--theme-tint)}
 .theme-switch button:focus-visible{outline:2px solid var(--theme-highlight);outline-offset:2px}
 .theme-switch--compact{display:none;margin:0}
@@ -391,8 +408,9 @@ body{background:#fff}
 }
 
 /* The mint logo uses the same transparent image and selectively recolors its reds. */
-:root:not([data-theme="red"]):not([data-theme="purple"]) .brand-logo{filter:url(#rolloni-mint-logo)}
+:root:not([data-theme="red"]):not([data-theme="purple"]):not([data-theme="gold"]) .brand-logo{filter:url(#rolloni-mint-logo)}
 :root[data-theme="purple"] .brand-logo,:root[data-theme="purple"] .seo-brand img{filter:url(#rolloni-purple-logo)}
+:root[data-theme="gold"] .brand-logo,:root[data-theme="gold"] .seo-brand img{filter:url(#rolloni-gold-logo)}
 
 /* Red branding: neutral control surfaces, mint basket interaction. */
 :root[data-theme="red"] {
@@ -742,3 +760,5 @@ body{background:#fff}
  .category-rail{gap:4px}.category-scroll,.compact-category-rail .category-scroll{width:28px;height:28px}
 }
 @media(prefers-reduced-motion:reduce){.category-scroll,.back-to-top{transition:none}}
+
+@media(max-width:360px){.compact-header .theme-switch button{width:20px;height:20px;padding:2px}.compact-header .theme-switch button::before{width:14px;height:14px}}
