@@ -523,8 +523,6 @@ body{background:#fff}
 .nutrition-tiles div{min-width:0;background:var(--theme-tint);border-radius:9px;padding:10px 5px;text-align:center;border:1px solid var(--line)}
 .nutrition-tiles dt{font-size:10px;color:var(--muted);line-height:1.3;margin:0 0 4px;overflow-wrap:anywhere}
 .nutrition-tiles dd{font-size:13px;line-height:1.3;font-weight:750;margin:0;overflow-wrap:anywhere}
-.nutrition-tiles div:last-child{grid-column:span 4;display:flex;justify-content:space-between;align-items:center;padding:8px 10px;text-align:left}
-.nutrition-tiles div:last-child dt{margin:0;font-size:12px}
 .allergen-list{gap:6px}
 .allergen-chip{border-radius:20px;font-size:12px;padding:7px 10px;color:var(--ink);background:var(--theme-tint);border:1px solid var(--line)}
 .detail-disclaimer,.detail-missing{font-size:12px;line-height:1.45;color:var(--muted);margin:8px 0 0}
@@ -578,3 +576,6 @@ body{background:#fff}
 .extra-stepper button:focus-visible,.extra-select-hint:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 @media(min-width:721px) and (max-width:920px){.detail-scroll{padding:21px 16px 16px}.detail-rail{--rail-gap:5px}.extra-card{padding:3px}.extra-name,.extra-price{font-size:10px}.extra-portion{font-size:9px}.extra-stepper button{font-size:16px}}
 @media(max-width:720px){.detail-scroll{padding:17px 17px 18px}.detail-rail{--rail-count:3;--rail-gap:8px}.extra-card{padding:5px}.extra-name,.extra-price{font-size:12px}.extra-portion{font-size:11px}.extra-stepper button{height:30px;font-size:20px}.extra-controls-slot{min-height:32px}.extra-select-hint{width:30px;height:30px}.ingredient-card{font-size:12px}}
+
+/* Four addition cards per desktop row; ingredients remain five. */
+@media(min-width:721px){.detail-extras .detail-rail{--rail-count:4}}

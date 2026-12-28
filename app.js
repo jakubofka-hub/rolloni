@@ -164,9 +164,10 @@ function renderDetailSections(p){
  const m=p[6],ingredients=(m.ingredients||p[2]||'').split(',').map(x=>x.trim()).filter(Boolean),allergens=(m.allergens||'').split(',').map(x=>x.trim()).filter(Boolean);
  document.getElementById('detailIngredients').innerHTML=ingredients.length?detailRail('ingredientRail',ingredients.map(name=>{const art=ingredientArt(name);return '<div class="ingredient-card'+(art?'':' ingredient-text-only')+'">'+art+'<span>'+esc(name)+'</span></div>'}).join('')):'<p class="detail-missing">Nie podano składu.</p>';
  const rawEnergy=m.energy||'',energyMatch=rawEnergy.match(/(\d+(?:[.,]\d+)?)\s*kcal/i),basis=rawEnergy.match(/100\s*(ml|g)\b/i),energy=energyMatch?energyMatch[1]+' kcal':rawEnergy||'—';
- const entries=[['Kalorie',energy],['Białko',m.protein||'—'],['Tłuszcz',m.fat||'—'],['Węglowodany',m.carbs||'—'],['Sól',m.salt||'—']];
+ const entries=[['Kalorie',energy],['Białko',m.protein||'—'],['Tłuszcz',m.fat||'—'],['Węglowodany',m.carbs||'—']];
  document.getElementById('detailNutrition').innerHTML=(basis?'<p class="nutrition-head">Na 100 '+esc(basis[1])+' produktu</p>':'')+'<dl class="nutrition-tiles">'+entries.map(([label,value])=>'<div><dt>'+esc(label)+'</dt><dd>'+esc(value)+'</dd></div>').join('')+'</dl>';
- document.getElementById('detailAllergens').innerHTML=(!m.verified&&allergens.length?'<p class="detail-missing">Informacja o alergenach nie została zweryfikowana.</p>':'')+(allergens.length?'<div class="allergen-list">'+allergens.map(name=>'<span class="allergen-chip">'+esc(name)+'</span>').join('')+'</div>':'<p class="detail-missing">Lista nie została jeszcze uzupełniona.</p>')+(m.verified&&allergens.length?'':'<p class="detail-disclaimer">Nie należy traktować tej informacji jako zapewnienia o braku alergenów. Przed zamówieniem zapytaj obsługę.</p>');
+ document.getElementById('detailAllergensTitle').textContent=allergens.length&&!m.verified?'Możliwe alergeny':'Alergeny';
+ document.getElementById('detailAllergens').innerHTML=allergens.length?'<div class="allergen-list">'+allergens.map(name=>'<span class="allergen-chip">'+esc(name)+'</span>').join('')+'</div>':'<p class="detail-missing">Brak danych o alergenach.</p>';
 }
 function refreshDetailQty(){const p=items.get(detailKey);document.getElementById('detailQty').textContent=detailCount;document.getElementById('detailMinus').disabled=detailCount<=1;document.getElementById('detailPlus').disabled=detailCount>=99;document.getElementById('detailTotal').textContent=money(p[3]*detailCount+extraCost())}
 function openProduct(key,trigger){
