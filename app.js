@@ -296,5 +296,9 @@ document.querySelector('header .brand').addEventListener('click',resetSearch);
 })();
 
 
-const initialProduct=new URLSearchParams(location.search).get('product');if(initialProduct&&items.has(initialProduct))openProduct(initialProduct,null,false);
+// Keep the same cart when returning from a product/category page or another tab.
+function syncSharedCart(){try{const saved=JSON.parse(localStorage.getItem(preview?'rolloni-preview-cart':'atelier-cart')||'{}');cart=saved&&typeof saved==='object'&&!Array.isArray(saved)?saved:{};for(const k of Object.keys(cart))if(!items.has(k)||unavailable(items.get(k))||!Number.isInteger(cart[k])||cart[k]<1)delete cart[k];document.getElementById('cartCount').textContent=Object.values(cart).reduce((a,b)=>a+b,0);if(drawerType==='cart')renderCart()}catch{}}
+window.addEventListener('storage',e=>{if(e.key===(preview?'rolloni-preview-cart':'atelier-cart')||e.key===null)syncSharedCart()});
+window.addEventListener('pageshow',e=>{if(e.persisted)syncSharedCart()});
+const initialParams=new URLSearchParams(location.search),initialProduct=initialParams.get('product');if(initialProduct&&items.has(initialProduct))openProduct(initialProduct,null,false);else if(initialParams.get('cart')==='1'){const u=new URL(location.href);u.searchParams.delete('cart');history.replaceState(null,'',u);openDrawer('cart')}
 })().catch(err=>{console.error(err);const p=document.createElement("p");p.className="empty-state";p.textContent="Nie udało się załadować menu. Odśwież stronę.";document.getElementById("sections")?.append(p)});
