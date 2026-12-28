@@ -6,13 +6,14 @@
 <meta name="robots" content="noindex,follow">
 <link rel="canonical" href="https://jakubofka-hub.github.io/rolloni/">
 <meta property="og:type" content="website"><meta property="og:title" content="Rolloni.pl — Menu"><meta property="og:description" content="Menu restauracji sushi — wersja demonstracyjna"><meta property="og:url" content="https://jakubofka-hub.github.io/rolloni/"><meta property="og:image" content="https://jakubofka-hub.github.io/rolloni/assets/uploads/19e514b42feb7fb9543632045ecc6fd6b4c44832602198539c2666f2b51f19ef.webp">
-<!--SEO_HEAD_END--><script>document.documentElement.dataset.theme="amethyst";try{localStorage.setItem("rolloni-theme","amethyst")}catch{}</script><link rel="stylesheet" href="style.css?v=36"><link rel="stylesheet" href="seo-pages.css?v=2"><link rel="stylesheet" href="fulfillment.css?v=3">
+<!--SEO_HEAD_END--><script>document.documentElement.dataset.theme="amethyst";try{localStorage.setItem("rolloni-theme","amethyst")}catch{}</script><link rel="stylesheet" href="style.css?v=37"><link rel="stylesheet" href="seo-pages.css?v=2"><link rel="stylesheet" href="fulfillment.css?v=3">
 </head>
 <body>
 <div id="siteShell" class="site-shell">
 <header class="sticky">
   <div class="utility-bar"><div class="wrap utility-inner">
     <button id="menuBtn" class="plain menu-trigger" aria-label="Menu strony"><svg class="" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+    <span class="brand-tagline" data-no-translate>Delivery Asian Food</span>
     <span class="header-phone" title="Numer przykładowy — nieaktywny"><svg class="" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3H4a1 1 0 0 0-1 1c0 9.4 7.6 17 17 17a1 1 0 0 0 1-1v-3l-5-2-2 2a14 14 0 0 1-7-7l2-2-2-5Z"/></svg><span>+48 000 000 000</span><small>Numer przykładowy</small></span>
   </div></div>
   <div class="top wrap">
@@ -26,7 +27,7 @@
     </div>
     <div id="compactCategoryRail" class="category-rail compact-category-rail" aria-hidden="true" inert><button type="button" class="category-scroll category-scroll--prev" data-category-scroll="-1" aria-controls="compactCategories" aria-label="Przewiń kategorie w lewo" disabled><span aria-hidden="true"></span></button><nav id="compactCategories" class="compact-categories" aria-label="Kategorie menu"></nav><button type="button" class="category-scroll category-scroll--next" data-category-scroll="1" aria-controls="compactCategories" aria-label="Przewiń kategorie w prawo" disabled><span aria-hidden="true"></span></button></div>
     <div class="header-actions">
-      <button id="searchBtn" class="header-action plain" aria-label="Szukaj w menu"><span class="action-icon"><svg class="" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.5 4.5"/></svg></span><span class="action-label">Szukaj</span></button>
+      <button id="searchBtn" class="header-action plain" aria-haspopup="dialog" aria-controls="searchDialog" aria-label="Szukaj w menu"><span class="action-icon"><svg class="" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.5 4.5"/></svg></span><span class="action-label">Szukaj</span></button>
       <button id="accountBtn" class="header-action plain" aria-label="Moje konto"><span class="action-icon"><svg class="" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 21v-2a7 7 0 0 1 14 0v2"/></svg></span><span class="action-label">Konto</span></button>
       <button id="cartBtn" class="header-action plain cart-button" aria-label="Koszyk"><span class="action-icon"><svg class="" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14l2 13H3L5 8Z"/><path d="M9 10V6a3 3 0 0 1 6 0v4"/></svg><b id="cartCount">0</b></span><span class="action-label">Koszyk</span></button>
     </div>
@@ -62,12 +63,26 @@
   </div>
 <div class="catbar category-rail"><button type="button" class="category-scroll category-scroll--prev" data-category-scroll="-1" aria-controls="categories" aria-label="Przewiń kategorie w lewo" disabled><span aria-hidden="true"></span></button><nav class="categories" id="categories" aria-label="Kategorie menu"></nav><button type="button" class="category-scroll category-scroll--next" data-category-scroll="1" aria-controls="categories" aria-label="Przewiń kategorie w prawo" disabled><span aria-hidden="true"></span></button></div>
 <div class="menu-intro"><h1>Menu</h1><span class="currency">PLN · zł</span></div>
-  <div class="menu-tools"><label class="catalog-search"><span aria-hidden="true">⌕</span><input id="catalogSearch" type="search" placeholder="Szukaj dania lub składnika" aria-label="Szukaj dania lub składnika"></label><button class="filter-toggle" id="favoritesBtn">♡ Ulubione</button><button class="filter-toggle" id="allProducts">Wszystkie produkty</button></div><div id="searchResults" hidden></div><div id="sections"></div>
+  <div class="menu-tools"><button type="button" class="catalog-search catalog-search-trigger" id="catalogSearch" aria-haspopup="dialog" aria-controls="searchDialog"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.5 4.5"/></svg><span class="catalog-search-label">Szukaj dania lub składnika</span></button><button class="filter-toggle" id="favoritesBtn">♡ Ulubione</button><button class="filter-toggle" id="allProducts">Wszystkie produkty</button></div><div id="searchResults" hidden></div><div id="sections"></div>
 </main>
 <footer><div class="wrap footer-inner"><div><span class="brand footer-brand"><img class="brand-logo" data-site-logo alt="Rolloni.pl" width="1866" height="843"></span><p>Prototyp menu · ceny, wagi i wartości odżywcze przykładowe</p></div><nav class="footer-links"><button data-info="delivery">Dostawa i odbiór</button><button data-info="offers">Promocje</button><button data-info="about">O nas</button></nav><span>© 2026 Rolloni.pl</span></div><div class="wrap"><!--SEO_LINKS_START--><nav class="seo-home-links" aria-label="Strony menu"><a href="menu/kategorie/zupa-ramen-cat-155521fcb25344d7a9bf929dd5d77e16/">ZUPA/RAMEN</a><a href="menu/kategorie/dania-glowne-wok-cat-e5f82b704d8d494a8b1ce4bd0806acfe/">DANIA GŁÓWNE / WOK</a><a href="menu/kategorie/startery-starters/">STARTERY</a><a href="menu/kategorie/rolki-klasyczne-rolls/">ROLKI KLASYCZNE</a><a href="menu/kategorie/rolki-zapiekane-baked/">ROLKI ZAPIEKANE </a><a href="menu/kategorie/rolki-tempura-tempura/"> ROLKI TEMPURA</a><a href="menu/kategorie/futomaki-cat-9774949ba3164a87abb5012c2470c2ff/">FUTOMAKI</a><a href="menu/kategorie/hosomaki-maki/">HOSOMAKI</a><a href="menu/kategorie/nigiri-gunkany-nigiri/">NIGIRI/GUNKANY </a><a href="menu/kategorie/sushi-burger-cat-393e3e31c3124ff9b100b0f9f97ce784/">SUSHI BURGER</a><a href="menu/kategorie/frytki-cat-0d85f87f3c1440ba9461097e6e8fe384/">FRYTKI</a><a href="menu/kategorie/zestawy-klasyczne-sets/">ZESTAWY KLASYCZNE </a><a href="menu/kategorie/zestawy-zapiekane-cat-abd5bab145cd4b08b0c9950c27ab5024/">ZESTAWY ZAPIEKANE</a><a href="menu/kategorie/zestawy-w-tempurze-cat-d809e6ad52e542e699b61be59b99768d/">ZESTAWY W TEMPURZE</a><a href="menu/kategorie/dodatki-extras/">DODATKI</a><a href="menu/kategorie/napoje-drinks/">NAPOJE</a><a href="dostawa/">Dostawa</a><a href="kontakt/">Kontakt</a></nav><!--SEO_LINKS_END--></div></footer>
 </div>
 <div id="overlay" class="overlay" hidden></div>
 <aside id="drawer" class="drawer" hidden aria-label="Panel" role="dialog" aria-labelledby="drawerTitle" aria-hidden="true" inert><div class="drawer-header"><h2 id="drawerTitle"></h2><button id="closeDrawer" aria-label="Zamknij">×</button></div><div id="drawerBody" class="drawer-body"></div></aside>
+<dialog id="searchDialog" class="catalog-search-dialog" aria-label="Szukaj w menu">
+  <div class="search-dialog-header">
+    <button type="button" class="search-back" id="searchBack" aria-label="Wróć do menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 5-7 7 7 7M5 12h14"/></svg></button>
+    <div class="search-dialog-field"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.5 4.5"/></svg><input type="search" id="searchQuery" placeholder="Szukaj dania lub składnika" aria-label="Szukaj dania lub składnika" enterkeyhint="search" autocomplete="off"><button type="button" id="searchClear" class="search-clear" aria-label="Wyczyść wyszukiwanie" hidden><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
+  </div>
+  <div class="search-dialog-scroll" id="searchDialogScroll">
+    <div class="wrap search-dialog-content">
+      <div id="searchDialogEmpty" class="search-dialog-empty"><p id="searchDialogMessage">Wpisz zapytanie…</p><button id="searchClose" type="button">Zamknij</button></div>
+      <div id="searchDialogResults" class="cards search-dialog-grid" hidden></div>
+      <p class="search-dialog-status" id="searchDialogStatus" role="status" aria-live="polite"></p>
+    </div>
+  </div>
+  <div id="searchToast" class="search-toast" role="status"></div>
+</dialog>
 <dialog id="productDialog" class="product-dialog" aria-labelledby="productDialogTitle">
   <div class="detail-layout">
     <div class="detail-visual" id="detailVisual"><div class="photo" id="detailPhoto" role="img"></div></div>
@@ -106,7 +121,7 @@
 <button type="button" id="backToTop" class="back-to-top" aria-label="Wróć na górę strony" hidden><span aria-hidden="true"></span></button>
 <div id="toast" role="status" class="toast"></div>
 <script src="site-config.js?v=4"></script>
-<script src="i18n-dictionary.js?v=9"></script><script src="i18n.js?v=3"></script><script src="seo-core.js?v=11"></script><script src="content-store.js?v=14"></script>
-<script src="media.js?v=4"></script><script src="fulfillment.js?v=6"></script><script src="app.js?v=33"></script>
+<script src="i18n-dictionary.js?v=10"></script><script src="i18n.js?v=3"></script><script src="seo-core.js?v=11"></script><script src="content-store.js?v=14"></script>
+<script src="media.js?v=4"></script><script src="fulfillment.js?v=6"></script><script src="app.js?v=34"></script>
 </body></html>
 

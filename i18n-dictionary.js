@@ -40,6 +40,16 @@ window.RolloniDictionary={
     "uk": "Пошук",
     "ru": "Поиск"
   },
+  "Wpisz zapytanie…": {
+    "en": "Enter a search term…",
+    "uk": "Введіть запит…",
+    "ru": "Введите запрос…"
+  },
+  "Wyczyść wyszukiwanie": {
+    "en": "Clear search",
+    "uk": "Очистити пошук",
+    "ru": "Очистить поиск"
+  },
   "Szukaj w menu": {
     "en": "Search menu",
     "uk": "Пошук у меню",
