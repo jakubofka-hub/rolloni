@@ -1,5 +1,5 @@
 {
-  "revision": 20,
+  "revision": 21,
   "products": {
     "sets-0": "menu/bratishka-obyknovennyi-sets-0/",
     "sets-1": "menu/tokyo-set-sets-1/",
@@ -52,11 +52,12 @@
     "maki": "menu/kategorie/hosomaki-maki/",
     "nigiri": "menu/kategorie/nigiri-gunkany-nigiri/",
     "cat-393e3e31c3124ff9b100b0f9f97ce784": "menu/kategorie/sushi-burger-cat-393e3e31c3124ff9b100b0f9f97ce784/",
+    "cat-0d85f87f3c1440ba9461097e6e8fe384": "menu/kategorie/frytki-cat-0d85f87f3c1440ba9461097e6e8fe384/",
     "sets": "menu/kategorie/zestawy-klasyczne-sets/",
     "cat-abd5bab145cd4b08b0c9950c27ab5024": "menu/kategorie/zestawy-zapiekane-cat-abd5bab145cd4b08b0c9950c27ab5024/",
     "cat-d809e6ad52e542e699b61be59b99768d": "menu/kategorie/zestawy-w-tempurze-cat-d809e6ad52e542e699b61be59b99768d/",
-    "drinks": "menu/kategorie/napoje-drinks/",
-    "extras": "menu/kategorie/dodatki-extras/"
+    "extras": "menu/kategorie/dodatki-extras/",
+    "drinks": "menu/kategorie/napoje-drinks/"
   },
   "pages": [
     "dostawa/index.html",
@@ -83,6 +84,7 @@
     "menu/kappa-maki-maki-1/index.html",
     "menu/kategorie/dania-glowne-wok-cat-e5f82b704d8d494a8b1ce4bd0806acfe/index.html",
     "menu/kategorie/dodatki-extras/index.html",
+    "menu/kategorie/frytki-cat-0d85f87f3c1440ba9461097e6e8fe384/index.html",
     "menu/kategorie/futomaki-cat-9774949ba3164a87abb5012c2470c2ff/index.html",
     "menu/kategorie/hosomaki-maki/index.html",
     "menu/kategorie/napoje-drinks/index.html",
