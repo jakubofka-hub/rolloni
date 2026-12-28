@@ -1,7 +1,6 @@
 {
-  "revision": 36,
+  "revision": 37,
   "products": {
-    "sets-0": "menu/bratishka-obyknovennyi-sets-0/",
     "sets-1": "menu/tokyo-set-sets-1/",
     "sets-2": "menu/family-set-sets-2/",
     "sets-3": "menu/party-set-sets-3/",
@@ -67,7 +66,6 @@
     "kontakt/index.html",
     "menu/avocado-maki-maki-2/index.html",
     "menu/baked-ebi-baked-1/index.html",
-    "menu/bratishka-obyknovennyi-sets-0/index.html",
     "menu/california-rolls-1/index.html",
     "menu/crispy-roll-tempura-2/index.html",
     "menu/dmytro-product-30fbdacdbe71462b83b32fe0bcbe6c86/index.html",
