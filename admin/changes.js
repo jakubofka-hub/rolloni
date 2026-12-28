@@ -1,7 +1,7 @@
 /* Compute a minimal catalog delta and a human-readable publication list. */
 (function(root){
   'use strict';
-  const labels={name:'Название',category:'Категория',quantity:'Количество',description:'Описание',price:'Цена',image:'Фото',weight:'Вес',energy:'Калорийность',ingredients:'Состав',allergens:'Аллергены',protein:'Белки',fat:'Жиры',carbs:'Углеводы',salt:'Соль',extraIds:'Добавки',ingredientCatalog:'Справочник составляющих',allergenCatalog:'Справочник аллергенов',visible:'Видимость',available:'Доступность',newProduct:'Новинка',verified:'Информация проверена',quick:'Быстрый переход',quickName:'Подпись',title:'Заголовок',subtitle:'Подзаголовок',button:'Кнопка',brand:'Название',phone:'Телефон',phoneNote:'Подпись телефона',address:'Адрес',city:'Город',about:'О ресторане',delivery:'Доставка',seoSlug:'Адрес страницы',seoAlt:'Описание фото (ALT)',seoSiteUrl:'Основной URL',seoMapsUrl:'Google Maps',seoIndexEnabled:'Индексация',seoTitle:'SEO-заголовок',seoDescription:'SEO-описание',footer:'Подвал',logo:'Логотип',defaultCategoryImage:'Стандартное фото категорий',defaultProductImage:'Стандартное фото товаров',defaultIngredientImage:'Стандартное фото составляющих',defaultAddonImage:'Стандартное фото добавок'};
+  const labels={name:'Название',category:'Категория',quantity:'Количество',description:'Описание',price:'Цена',image:'Фото',weight:'Вес',energy:'Калорийность',ingredients:'Состав',allergens:'Аллергены',protein:'Белки',fat:'Жиры',carbs:'Углеводы',salt:'Соль',extraIds:'Добавки',ingredientCatalog:'Справочник составляющих',allergenCatalog:'Справочник аллергенов',visible:'Видимость',available:'Доступность',newProduct:'Новинка',verified:'Информация проверена',quick:'Быстрый переход',quickName:'Подпись',title:'Заголовок',subtitle:'Подзаголовок',button:'Кнопка',brand:'Название',phone:'Телефон',phoneNote:'Подпись телефона',address:'Адрес',city:'Город',about:'О ресторане',delivery:'Доставка',pickupLocations:'Пункты самовывоза',seoSlug:'Адрес страницы',seoAlt:'Описание фото (ALT)',seoSiteUrl:'Основной URL',seoMapsUrl:'Google Maps',seoIndexEnabled:'Индексация',seoTitle:'SEO-заголовок',seoDescription:'SEO-описание',footer:'Подвал',logo:'Логотип',defaultCategoryImage:'Стандартное фото категорий',defaultProductImage:'Стандартное фото товаров',defaultIngredientImage:'Стандартное фото составляющих',defaultAddonImage:'Стандартное фото добавок'};
   const names={products:'Товары',categories:'Категории',banners:'Слайд-шоу',settings:'Настройки сайта'};
   const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
   const title=x=>x?.name||x?.title||x?.id||'Без названия';
@@ -12,6 +12,7 @@
     if(k==='price')return Number(x).toFixed(2).replace('.',',')+' zł';
     if(k==='visible')return x?'Показывается':'Скрыт';
     if(k==='available')return x?'В наличии':'Стоп-лист';
+    if(k==='pickupLocations'&&Array.isArray(x))return x.map(p=>[p.name,p.address,p.city,p.hours,p.point?'('+p.point.lat+', '+p.point.lng+')':''].filter(Boolean).join(' · ')).join('; ')||'—';
     if(Array.isArray(x))return x.map(v=>typeof v==='object'?v.name+(v.image?' — '+v.image:''):k==='extraIds'?(products.get(v)||v):v).join(', ')||'—';
     if(typeof x==='boolean')return x?'Да':'Нет';
     if(typeof x==='string'&&x.startsWith('data:image/'))return 'Встроенное фото';

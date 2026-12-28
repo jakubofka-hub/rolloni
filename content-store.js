@@ -72,6 +72,17 @@
     settings.logo=image(s.logo)||'rolloni-logo-smile.webp';
     for(const k of Object.values(defaultImageKeys))settings[k]=checkedImagePath(s[k]);
     for(const kind of ['ingredients','allergens']){const k=catalogKey(kind);if(s[k]!=null)settings[k]=cleanCatalog(s[k])}
+    if(s.pickupLocations!=null){
+      if(!Array.isArray(s.pickupLocations)||s.pickupLocations.length>100)throw Error('Неверный список пунктов самовывоза.');
+      const seenPickups=new Set();
+      settings.pickupLocations=s.pickupLocations.map(x=>{
+        if(!id(x?.id)||seenPickups.has(x.id)||!text(x.address,300).trim())throw Error('Укажите уникальный пункт самовывоза и его адрес.');
+        seenPickups.add(x.id);
+        const point=x.point;
+        if(point!=null&&(!Number.isFinite(point.lat)||!Number.isFinite(point.lng)||Math.abs(point.lat)>90||Math.abs(point.lng)>180))throw Error('Неверные координаты пункта самовывоза.');
+        return {id:x.id,name:text(x.name,160).trim(),address:text(x.address,300).trim(),city:text(x.city,160).trim(),hours:text(x.hours,120).trim(),point:point?{lat:point.lat,lng:point.lng}:null};
+      });
+    }
     const cleaned={schema:1,categories,products,banners,settings};root.RolloniSEO?.checkSlugs(cleaned);return cleaned;
   };
   const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));

@@ -1,0 +1,82 @@
+/* Address and pickup selector — ROLLONI modal, theme-aware and mobile friendly. */
+.fulfillment-dialog{width:min(1040px,calc(100vw - 48px));height:min(640px,calc(100dvh - 48px));max-width:none;max-height:none;padding:0;border:0;border-radius:20px;overflow:hidden;background:#fff;color:var(--ink);box-shadow:0 24px 80px #0004}
+.fulfillment-dialog::backdrop{background:#171411b5;backdrop-filter:blur(2px)}
+.fulfillment-layout{height:100%;display:grid;grid-template-columns:1fr 1fr;min-width:0;min-height:0}
+.fulfillment-panel{display:flex;flex-direction:column;min-width:0;min-height:0;padding:24px;gap:16px}
+.fulfillment-dialog-switch{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:12px;background:#f1f3f3;flex:none}
+.fulfillment-dialog-switch button{display:flex;align-items:center;justify-content:center;gap:8px;min-height:43px;padding:8px;border:0;border-radius:9px;font-weight:700;color:var(--ink);background:transparent;transition:background .18s,color .18s}
+.fulfillment-dialog-switch button[aria-pressed=true]{color:white;background:var(--theme-primary)}
+.fulfillment-dialog-switch button:not([aria-pressed=true]):hover{background:#e5e7e8}
+.fulfillment-dialog-switch svg{width:20px;height:20px;flex-shrink:0}
+.fulfillment-content{flex:1;min-height:0;overflow:auto;scrollbar-width:thin;padding:0 2px 6px}
+.fulfillment-content h2{font-size:23px;margin:0 0 15px;line-height:1.2}
+.fulfillment-content label{font-size:13px;font-weight:600;display:block;color:var(--ink)}
+.fulfillment-content input:not([type=checkbox]),.fulfillment-content textarea{border:1px solid #e1e4e6;background:white;color:var(--ink);font:inherit;font-size:14px;min-height:48px;width:100%;padding:12px;border-radius:9px;margin:5px 0 0;outline:none}
+.fulfillment-content input:focus,.fulfillment-content textarea:focus{border-color:var(--theme-primary)}
+.fulfillment-address-row{display:flex;gap:7px;align-items:end}
+.fulfillment-address-row label{flex:1;min-width:0}
+.fulfillment-find{min-height:48px;border:0;background:#f0f2f2;border-radius:9px;color:var(--ink);font-weight:700;padding:10px 12px}
+.fulfillment-find:hover{background:#e4e7e8}
+.fulfillment-find:disabled{opacity:.55;cursor:default}
+.fulfillment-content .fulfillment-check{display:flex;align-items:center;gap:9px;margin:15px 0}
+.fulfillment-content .fulfillment-check input{width:18px;height:18px;accent-color:var(--theme-primary);margin:0}
+.fulfillment-apartment{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px;margin-bottom:12px}
+.fulfillment-apartment[hidden],.fulfillment-mode-content[hidden],.fulfillment-find[hidden],.fulfillment-results[hidden],.fulfillment-point[hidden],.fulfillment-map-fallback[hidden],.fulfillment-map-tools[hidden]{display:none!important}
+.fulfillment-content textarea{resize:vertical;min-height:62px}
+.fulfillment-hint{font-size:12px;color:var(--muted);line-height:1.45;margin:8px 0}
+.fulfillment-point{display:flex;align-items:center;gap:8px;justify-content:space-between;font-size:12px;background:var(--theme-tint);color:var(--ink);padding:9px 10px;border-radius:8px;margin:10px 0;overflow-wrap:anywhere}
+.fulfillment-point button{flex:none;padding:2px 5px;border:0;background:none;color:var(--ink);font-size:19px;line-height:1}
+.fulfillment-results{display:grid;gap:6px;margin:8px 0}
+.fulfillment-results button,.fulfillment-pickup-card{border:1px solid #e0e3e3;border-radius:10px;background:white;color:var(--ink);text-align:left;padding:13px;font:inherit;width:100%}
+.fulfillment-results button{font-size:13px}
+.fulfillment-results button:hover,.fulfillment-pickup-card:hover{background:#f5f6f6}
+.fulfillment-pickup-card{display:flex;gap:12px;align-items:center;margin-bottom:10px;transition:background-color .15s,border-color .15s}
+.fulfillment-pickup-card[aria-pressed=true]{border-color:var(--theme-primary);background:var(--theme-soft)}
+.fulfillment-pickup-card svg{color:var(--theme-primary);width:21px;height:21px;flex:none}
+.fulfillment-pickup-card strong,.fulfillment-pickup-card small{display:block;overflow-wrap:anywhere}
+.fulfillment-pickup-card small{margin-top:4px;color:var(--muted);font-size:12px}
+.fulfillment-status{font-size:13px;margin:8px 0;color:var(--theme-ink);min-height:0;overflow-wrap:anywhere}
+.fulfillment-status:empty{display:none}
+.fulfillment-status[data-error=true]{color:#a7352c}
+.fulfillment-confirm{flex:none;min-height:48px;border:0;border-radius:10px;background:var(--theme-primary);color:white;font-weight:750;width:100%;padding:12px}
+.fulfillment-confirm:hover{background:var(--theme-hover)}
+.fulfillment-confirm:disabled{opacity:.5;cursor:not-allowed}
+.fulfillment-map-panel{position:relative;min-width:0;min-height:0;background:#e8ebea;overflow:hidden}
+.fulfillment-map{position:absolute;inset:0;z-index:0;background:#e8ebea}
+.fulfillment-close{position:absolute;right:13px;top:13px;z-index:1001;width:36px;height:36px;padding:0 0 2px;display:grid;place-items:center;line-height:1;font-size:26px;border:0;border-radius:50%;background:white;color:var(--ink);box-shadow:0 2px 10px #0002}
+.fulfillment-close:hover{background:#e9ebec}
+.fulfillment-close:focus:not(:focus-visible){outline:none}
+.fulfillment-map-tools{position:absolute;right:13px;bottom:30px;z-index:900;display:grid;gap:8px;justify-items:end}
+.fulfillment-map-tools button{border:0;border-radius:9px;background:white;color:var(--ink);box-shadow:0 2px 10px #0002;padding:10px 12px;min-height:40px;font-size:12px;font-weight:700;display:flex;align-items:center;gap:7px}
+.fulfillment-map-tools button:hover{background:#edf0ef}
+.fulfillment-map-tools svg{width:18px;height:18px}
+.fulfillment-map-fallback{position:absolute;inset:0;z-index:800;display:grid;place-content:center;text-align:center;padding:35px;color:#59615e;font-size:14px;background:#edf0ef;pointer-events:none}
+.fulfillment-map-fallback b{display:block;font-size:17px;margin-bottom:5px}
+.fulfillment-pin{width:32px!important;height:32px!important;border-radius:50% 50% 50% 0;transform-origin:50% 50%;background:var(--theme-primary);border:3px solid white;box-shadow:0 2px 8px #0004;display:grid;place-items:center}
+.fulfillment-pin .fulfillment-pin-core{width:9px;height:9px;border-radius:50%;background:white}
+.fulfillment-pin.pickup-pin{background:var(--theme-primary)}
+.fulfillment-pin.pickup-pin .fulfillment-pin-core{width:14px;height:14px;border:2px solid white;background:transparent}
+.fulfillment-pin:not(.leaflet-marker-icon){transform:rotate(-45deg)}
+.fulfillment-pin-inner{width:28px;height:28px;display:grid;place-items:center;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:var(--theme-primary);border:2px solid white;box-shadow:0 2px 8px #0004}
+.fulfillment-pin-inner::after{content:"";width:8px;height:8px;border-radius:50%;background:#fff}
+.fulfillment-pin-inner.pickup-pin{background:var(--theme-primary)}
+.fulfillment-map .leaflet-control-zoom a{color:var(--ink);width:36px;height:36px;line-height:36px}
+.fulfillment-map .leaflet-top{top:48px}
+.fulfillment-map .leaflet-control-attribution{font-size:10px}
+.checkout-fulfillment{display:flex;gap:8px;align-items:center;justify-content:space-between;background:#f3f5f4;border-radius:10px;padding:12px;margin:8px 0 12px;overflow-wrap:anywhere}
+.checkout-fulfillment button{background:white;border:1px solid #ddd;border-radius:7px;padding:7px 10px;font-weight:650;flex:none}
+.checkout-address-details{font-size:12px;color:var(--muted);margin:5px 0 12px;white-space:pre-wrap;overflow-wrap:anywhere}
+@media(max-width:720px){
+ .fulfillment-dialog{width:min(480px,calc(100vw - 18px));height:min(850px,calc(100dvh - 18px));border-radius:16px}
+ .fulfillment-layout{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) minmax(160px,35%);}
+ .fulfillment-panel{padding:14px;gap:10px}
+ .fulfillment-content h2{font-size:20px;margin-bottom:10px}
+ .fulfillment-dialog-switch button{min-height:38px;font-size:13px}
+ .fulfillment-content input:not([type=checkbox]),.fulfillment-content textarea{min-height:42px}
+ .fulfillment-confirm{min-height:43px}
+ .fulfillment-close{top:8px;right:8px;width:32px;height:32px}
+ .fulfillment-map-tools{right:8px;bottom:25px}
+ .fulfillment-map-tools button{min-height:34px;padding:8px;font-size:11px}
+ .fulfillment-map .leaflet-top{top:40px}
+}
+.fulfillment-map-tools button[hidden]{display:none!important}
