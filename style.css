@@ -346,7 +346,8 @@ body{background:#fff}
 .ingredient-chip,.detail-quantity button,.account-order{background:var(--theme-tint);border-color:var(--line)}
 .promo-dot[aria-current="true"]::after{background:var(--theme-highlight)}
 @container(max-width:540px){.utility-inner{gap:7px}.header-phone small{display:none}}
-.brand-logo,.seo-brand img{filter:url(#rolloni-orchid-logo)}
+/* The uploaded logo is displayed unchanged, without theme recoloring. */
+[data-site-logo]:not([src]),.seo-brand img:not([src]){visibility:hidden}
 
 /* Neutral promotional artwork shared by all brand themes. */
 .promo-track .promo::after,

@@ -15,6 +15,17 @@
     return '';
   };
   const filePath=x=>typeof x==='string'&&x.length<=512&&/^(?:[a-zA-Z0-9_-]+\/)*[a-zA-Z0-9_.-]+\.(?:webp|png|jpe?g)$/i.test(x)&&!x.includes('..')?x:'';
+  // Always resolve the published logo from the site's root, including nested pages.
+  function applyLogo(settings,resolve=x=>x){
+    const value=image(settings?.logo), brand=settings?.brand||'ROLLONI.PL';
+    const src=value?resolve(value):'';
+    const url=src?new URL(src,base).href:'';
+    for(const img of document.querySelectorAll('[data-site-logo],.seo-brand img')){
+      img.alt=brand;
+      if(url){if(img.src!==url)img.src=url;}
+      else img.removeAttribute('src');
+    }
+  }
   const defaultImageKeys={category:'defaultCategoryImage',product:'defaultProductImage',ingredient:'defaultIngredientImage',addon:'defaultAddonImage'};
   function checkedImagePath(value){if(value&&!filePath(value))throw Error('Фото должно быть файлом сайта. Укажите относительный путь к файлу в GitHub.');return filePath(value)}
   function resolveImage(settings,kind,own=''){return own||settings?.[defaultImageKeys[kind]]||''}
@@ -119,7 +130,7 @@
     const s=raw.settings, settings={};for(const k of ['brand','phone','phoneNote','address','city','about','delivery','seoTitle','seoDescription','footer'])settings[k]=text(s[k],k==='about'||k==='delivery'?4000:300);
     for(const k of ['seoSiteUrl','seoMapsUrl'])if(typeof s[k]==='string'&&s[k].trim())settings[k]=text(s[k].trim(),512);
     if(s.seoIndexEnabled===true)settings.seoIndexEnabled=true;
-    settings.logo=image(s.logo)||'rolloni-logo-smile.webp';
+    settings.logo=image(s.logo);
     for(const k of Object.values(defaultImageKeys))settings[k]=checkedImagePath(s[k]);
     for(const kind of ['ingredients','allergens']){const k=catalogKey(kind);if(s[k]!=null)settings[k]=cleanCatalog(s[k])}
     if(s.pickupLocations!=null){
@@ -216,5 +227,5 @@
   }
   async function publishSeo(token){if(!token)throw Error("Войдите как администратор.");return request("/functions/v1/rolloni-publish-seo",{method:"POST",token,timeoutMs:100000,headers:{"Content-Type":"application/json"},body:"{}"})}
   async function translate(body,token){if(!token)throw Error('Войдите как администратор.');return request('/functions/v1/rolloni-translate',{method:'POST',token,timeoutMs:80000,headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})}
-  root.RolloniContent={translate,publishSeo,clean,cleanDeliveryZones,zoneContains,deliveryQuote,esc,image,filePath,defaultImageKeys,resolveImage,splitList,nameKey,catalogKey,catalog,productExtraIds,assertFilePaths,draft,save,backupDraft,recovery,clear,defaults,published,configured:()=>!!cfg(),login,isAdmin,verifySession,logout,forgetSession,migrateDraft,publishDelta,uploadMedia};
+  root.RolloniContent={translate,publishSeo,clean,applyLogo,cleanDeliveryZones,zoneContains,deliveryQuote,esc,image,filePath,defaultImageKeys,resolveImage,splitList,nameKey,catalogKey,catalog,productExtraIds,assertFilePaths,draft,save,backupDraft,recovery,clear,defaults,published,configured:()=>!!cfg(),login,isAdmin,verifySession,logout,forgetSession,migrateDraft,publishDelta,uploadMedia};
 })(window);

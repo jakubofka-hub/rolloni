@@ -134,6 +134,7 @@ function acceptMerged(next,backup=false){
  content=saved.content;revision=saved.revision;draftBase=saved.base;
 }
 function synchronize(r){
+ setPublishedBrand(r.content.settings);
  if(revision===r.revision){
    publishedContent=r.content;publishedRevision=r.revision;remote=true;draftBase=r.content;
    C.save(content,revision,draftBase);return;
@@ -260,7 +261,7 @@ panel.onclick=async ev=>{if(!unlocked||publishing)return;const b=ev.target.close
  if(action==='reset'){
    if(publishing||!confirm('Отменить все неопубликованные изменения?'))return;
    const g=generation;
-   try{const r=await C.published();if(g!==generation||!unlocked)return;if(!r.remote)throw Error('База недоступна. Черновик сохранён.');publishedContent=r.content;publishedRevision=r.revision;revision=r.revision;draftBase=r.content;remote=true;if(persist(r.content)){try{await M.discardUnused(r.content)}catch{}if(g!==generation||!unlocked)return;notify('Изменения отменены');render()}}catch(err){notify(err.message,true)}return;
+   try{const r=await C.published();if(g!==generation||!unlocked)return;if(!r.remote)throw Error('База недоступна. Черновик сохранён.');publishedContent=r.content;publishedRevision=r.revision;revision=r.revision;draftBase=r.content;remote=true;setPublishedBrand(r.content.settings);if(persist(r.content)){try{await M.discardUnused(r.content)}catch{}if(g!==generation||!unlocked)return;notify('Изменения отменены');render()}}catch(err){notify(err.message,true)}return;
  }
  if(action==='seo-refresh'){
    if(publishing||!remote)return;const g=generation;publishing=true;publishMessage='Обновляем SEO-страницы…';render();
@@ -293,7 +294,7 @@ panel.onclick=async ev=>{if(!unlocked||publishing)return;const b=ev.target.close
      progress('Публикуем изменения каталога…');
      const freshSession=await C.verifySession();if(!active())return;if(!freshSession){lock('Сессия завершена. Войдите снова.');return}token=freshSession.access_token;
      const rev=await C.publishDelta(delta,expected,token);if(g!==generation||!unlocked)return;
-     publishedContent=snapshot;publishedRevision=rev;revision=rev;draftBase=snapshot;C.save(content,revision,draftBase);try{await M.finish(snapshot,content)}catch{}if(!active())return;environment();progress('Обновляем SEO-страницы…');try{const session=await C.verifySession();if(!active())return;if(!session)throw Error('Сессия истекла');await C.publishSeo(session.access_token);if(active())notify('Изменения и SEO-страницы опубликованы')}catch(err){if(active())notify('Каталог опубликован. SEO-страницы пока не обновились: '+err.message,true)}
+     publishedContent=snapshot;setPublishedBrand(snapshot.settings);publishedRevision=rev;revision=rev;draftBase=snapshot;C.save(content,revision,draftBase);try{await M.finish(snapshot,content)}catch{}if(!active())return;environment();progress('Обновляем SEO-страницы…');try{const session=await C.verifySession();if(!active())return;if(!session)throw Error('Сессия истекла');await C.publishSeo(session.access_token);if(active())notify('Изменения и SEO-страницы опубликованы')}catch(err){if(active())notify('Каталог опубликован. SEO-страницы пока не обновились: '+err.message,true)}
    }catch(err){if(g===generation&&unlocked){failed=true;notify(err.message,true)}}
    finally{if(g===generation){publishing=false;publishMessage='';render();if(failed)void refreshPublished()}}return;
  }
@@ -322,6 +323,9 @@ panel.onclick=async ev=>{if(!unlocked||publishing)return;const b=ev.target.close
  if(persist(next))render();
 };
 const authScreen=$('#authScreen'),authForm=$('#authForm'),authChecking=$('#authChecking'),authError=$('#authError'),layout=$('#adminLayout');
+function setPublishedBrand(settings){C.applyLogo(settings);const name=settings.brand||'ROLLONI.PL';document.title=name+' · Редактор сайта';$('.breadcrumb').textContent=name+' / Сайт'}
+// The login screen uses the same public settings; no admin credentials needed.
+void C.published().then(r=>{if(!unlocked)setPublishedBrand(r.content.settings)}).catch(()=>{});
 function showError(message){authError.textContent=message||'';authError.hidden=!message}
 function lock(message=''){
   generation++;flushTranslations=null;RolloniZonesAdmin.dispose();RolloniPickupsAdmin.dispose();M.release();unlocked=false;token=null;content=undefined;publishedContent=undefined;draftBase=null;publishedRevision=null;revision=null;edit=null;remote=false;publishing=false;

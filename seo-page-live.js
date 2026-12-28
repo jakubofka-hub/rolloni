@@ -1,7 +1,6 @@
 /* Shared browser cart, with published-catalog validation and stale-page protection. */
 (async()=>{
  // Keep the selected palette on pages emitted by earlier generator deployments.
- if(!document.getElementById('rolloni-orchid-logo'))document.body.insertAdjacentHTML('afterbegin','<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute;width:0;height:0;pointer-events:none"><defs><filter id="rolloni-orchid-logo" color-interpolation-filters="sRGB" x="0%" y="0%" width="100%" height="100%"><feColorMatrix in="SourceGraphic" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  6 -6 0 0 -0.30" result="redMask"/><feColorMatrix in="SourceGraphic" type="matrix" values="0.63 0.10 0 0 0  0.16 0.10 0 0 0  0.74 0.10 0 0 0  0 0 0 1 0" result="orchidPixels"/><feComposite in="SourceGraphic" in2="redMask" operator="out" result="originalPixels"/><feComposite in="orchidPixels" in2="redMask" operator="in" result="orchidOnly"/><feComposite in="originalPixels" in2="orchidOnly" operator="arithmetic" k1="0" k2="1" k3="1" k4="0"/></filter></defs></svg>');
  document.documentElement.dataset.theme='amethyst';
  try{localStorage.setItem('rolloni-theme','amethyst')}catch{}
  const b=document.body,kind=b.dataset.seoKind,id=b.dataset.seoId;
@@ -9,16 +8,22 @@
  // Older published HTML may still contain the original placeholder glyph.
  for(const node of document.querySelectorAll('.bag-icon,.seo-cart-link span[aria-hidden="true"]'))if(node.textContent.trim()==='▱')node.outerHTML='<svg class="bag-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14l2 13H3L5 8Z"/><path d="M9 10V6a3 3 0 0 1 6 0v4"/></svg>';
  const themeSheet=[...document.querySelectorAll('link[rel="stylesheet"]')].find(x=>new URL(x.href).pathname.endsWith('/style.css'));
- if(themeSheet&&themeSheet.href!==new URL('style.css?v=35',root).href)themeSheet.href=new URL('style.css?v=35',root).href;
+ if(themeSheet&&themeSheet.href!==new URL('style.css?v=36',root).href)themeSheet.href=new URL('style.css?v=36',root).href;
  const key='atelier-cart',readCart=()=>{try{const x=JSON.parse(localStorage.getItem(key)||'{}');return x&&typeof x==='object'&&!Array.isArray(x)?x:{}}catch{return {}}};
  const count=()=>{const n=Object.values(readCart()).reduce((a,v)=>a+(Number.isInteger(v)&&v>0?v:0),0);document.querySelectorAll('[data-seo-cart-count]').forEach(x=>x.textContent=n)};
  count();window.addEventListener('storage',e=>{if(e.key===key||e.key===null)count()});window.addEventListener('pageshow',count);
  const [r,manifest]=await Promise.all([RolloniContent.published(),fetch(new URL('seo-manifest.json',root),{cache:'no-cache'}).then(x=>x.ok?x.json():null).catch(()=>null)]);
+ // Public SEO pages use the same current logo. Compatible with older cached catalog scripts.
+ if(RolloniContent.applyLogo)RolloniContent.applyLogo(r.content.settings);
+ else for(const img of document.querySelectorAll('.seo-brand img')){
+   const logo=r.content.settings.logo;img.alt=r.content.settings.brand;
+   if(logo){const url=new URL(logo,root).href;if(img.src!==url)img.src=url}else img.removeAttribute('src');
+ }
  // Support pages emitted by previously deployed SEO generators.
  if(!window.RolloniI18n){
   const loadScript=name=>new Promise((resolve,reject)=>{const script=document.createElement('script');script.src=new URL(name,root).href;script.onload=resolve;script.onerror=reject;document.head.append(script)});
   try{await loadScript('i18n-dictionary.js?v=9');await loadScript('i18n.js?v=3');
-    if(!themeSheet){const css=document.createElement('link');css.rel='stylesheet';css.href=new URL('style.css?v=35',root).href;document.head.insertBefore(css,document.querySelector('link[href*="seo-pages.css"]'));}
+    if(!themeSheet){const css=document.createElement('link');css.rel='stylesheet';css.href=new URL('style.css?v=36',root).href;document.head.insertBefore(css,document.querySelector('link[href*="seo-pages.css"]'));}
   }catch(err){console.warn('Language resources unavailable:',err.message)}
  }
  window.RolloniI18n?.setCatalog(r.content.settings.localeTranslations);

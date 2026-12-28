@@ -961,7 +961,7 @@
     }
   ],
   "settings": {
-    "brand": "Rolloni.pl",
+    "brand": "ONIROLL.pl",
     "phone": "+48 000 000 000",
     "phoneNote": "Numer przykładowy",
     "address": "ul. Przykładowa 12",
@@ -971,6 +971,6 @@
     "seoTitle": "Rolloni.pl — Menu",
     "seoDescription": "Menu restauracji sushi — wersja demonstracyjna",
     "footer": "Prototyp menu · ceny, wagi i wartości odżywcze przykładowe",
-    "logo": "rolloni-logo-smile.webp"
+    "logo": "assets/uploads/19e514b42feb7fb9543632045ecc6fd6b4c44832602198539c2666f2b51f19ef.webp"
   }
 }

@@ -7,6 +7,8 @@ if(preview){try{await RolloniMedia.open(previewSession.user_id)}catch(err){conso
 if(previewRequested&&!preview){const u=new URL(location.href);u.searchParams.delete('preview');history.replaceState(null,'',u)}
 const draft=preview?contentStore.draft():null;
 const publishedState=await contentStore.published();const cms=draft?draft.content:publishedState.content;
+contentStore.applyLogo(cms.settings,src=>preview?(RolloniMedia.url(src)||src):src);
+document.querySelector('.top .brand')?.setAttribute('aria-label',cms.settings.brand+', strona główna');
 const I=window.RolloniI18n;I?.setCatalog(cms.settings.localeTranslations);const tr=value=>I?I.t(value):value;
 const SEO=window.RolloniSEO,seoManifest=await fetch('seo-manifest.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).catch(()=>null);
 const queryProduct=id=>'?'+new URLSearchParams({...preview?{preview:'1'}:{},product:id});
@@ -30,7 +32,6 @@ document.querySelector('.header-phone').title=s.phoneNote;
 document.querySelector('.restaurant-address strong').textContent=s.address;
 document.querySelector('.restaurant-address small').textContent=s.city;
 document.querySelector('.restaurant-address').setAttribute('aria-label',s.address+' '+s.city);
-document.querySelectorAll('.brand-logo').forEach(img=>{img.src=imageSource(s.logo);img.alt=s.brand});
 document.querySelector('.footer-inner p').textContent=s.footer;
 if(preview){const notice=document.createElement('a');notice.href='admin/';notice.className='cms-preview-notice';notice.textContent='PODGLĄD • Черновик виден только в этом браузере — вернуться в админку';document.body.prepend(notice)}
 document.querySelector('.quick-links').innerHTML=visibleCategories.filter(c=>c.quick).map(c=>{const src=contentStore.resolveImage(s,'category',c.image);return '<button data-go="'+esc(c.id)+'" class="quick-link"><span class="photo '+(src?'category-photo':'photo-missing')+'"'+bgStyle(src)+' aria-hidden="true"></span><span>'+esc(c.quickName||c.name)+'</span></button>'}).join('');
