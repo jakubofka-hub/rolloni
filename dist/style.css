@@ -579,3 +579,20 @@ body{background:#fff}
 
 /* Four addition cards per desktop row; ingredients remain five. */
 @media(min-width:721px){.detail-extras .detail-rail{--rail-count:4}}
+
+/* Separate neutral information panels; selection has one border only. */
+.detail-info,.detail-scroll{background:#f4f5f5}
+.detail-scroll{padding:10px 12px 12px;display:flex;flex-direction:column;gap:8px}
+.detail-intro,.detail-section,.detail-section:first-of-type{background:white;border:0;border-radius:12px;padding:14px 16px;margin:0;flex-shrink:0;min-width:0}
+.detail-intro{padding-right:34px}
+.detail-intro h2{margin-right:12px}
+.detail-meta{margin:0}
+.detail-extras[hidden],.detail-extras:empty{display:none!important}
+.detail-close{top:15px;right:17px}
+.extra-card:hover{border-color:var(--line)}
+.extra-card[data-count]:not([data-count="0"]){border-color:var(--accent);box-shadow:none;background:#fff}
+.extra-card:focus-within,.extra-card:has(input:checked){outline:none;box-shadow:none}
+.extra-card .extra-select:focus,.extra-card .extra-stepper button:focus,.extra-card .extra-select-hint:focus{outline:none;box-shadow:none}
+.extra-card .extra-select:focus-visible,.extra-card .extra-stepper button:focus-visible,.extra-card .extra-select-hint:focus-visible{background:var(--theme-tint);text-decoration:underline;text-underline-offset:2px}
+.ingredient-card .ingredient-custom{background-size:contain;background-position:center}
+@media(max-width:720px){.detail-scroll{padding:8px;gap:7px}.detail-intro,.detail-section,.detail-section:first-of-type{padding:13px 15px}}

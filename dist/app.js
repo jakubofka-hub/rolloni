@@ -161,8 +161,8 @@ function setupDetailRails(){
 }
 window.addEventListener('resize',()=>{if(productDialog.open)detailScroll.querySelectorAll('.detail-rail').forEach(rail=>rail.updateArrows?.())});
 function renderDetailSections(p){
- const m=p[6],ingredients=(m.ingredients||p[2]||'').split(',').map(x=>x.trim()).filter(Boolean),allergens=(m.allergens||'').split(',').map(x=>x.trim()).filter(Boolean);
- document.getElementById('detailIngredients').innerHTML=ingredients.length?detailRail('ingredientRail',ingredients.map(name=>{const art=ingredientArt(name);return '<div class="ingredient-card'+(art?'':' ingredient-text-only')+'">'+art+'<span>'+esc(name)+'</span></div>'}).join('')):'<p class="detail-missing">Nie podano składu.</p>';
+ const m=p[6],ingredients=contentStore.splitList(m.ingredients),allergens=contentStore.splitList(m.allergens),ingredientCatalog=contentStore.catalog(cms,'ingredients');
+ document.getElementById('detailIngredients').innerHTML=ingredients.length?detailRail('ingredientRail',ingredients.map(name=>{const photo=ingredientCatalog.find(x=>contentStore.nameKey(x.name)===contentStore.nameKey(name))?.image;const art=photo?'<span class="ingredient-art ingredient-custom"'+bgStyle(photo)+'></span>':ingredientArt(name);return '<div class="ingredient-card'+(art?'':' ingredient-text-only')+'">'+art+'<span>'+esc(name)+'</span></div>'}).join('')):'<p class="detail-missing">Nie podano składu.</p>';
  const rawEnergy=m.energy||'',energyMatch=rawEnergy.match(/(\d+(?:[.,]\d+)?)\s*kcal/i),basis=rawEnergy.match(/100\s*(ml|g)\b/i),energy=energyMatch?energyMatch[1]+' kcal':rawEnergy||'—';
  const entries=[['Kalorie',energy],['Białko',m.protein||'—'],['Tłuszcz',m.fat||'—'],['Węglowodany',m.carbs||'—']];
  document.getElementById('detailNutrition').innerHTML=(basis?'<p class="nutrition-head">Na 100 '+esc(basis[1])+' produktu</p>':'')+'<dl class="nutrition-tiles">'+entries.map(([label,value])=>'<div><dt>'+esc(label)+'</dt><dd>'+esc(value)+'</dd></div>').join('')+'</dl>';
@@ -212,10 +212,16 @@ document.querySelector('#favoritesBtn').addEventListener('click',()=>{searchMode
 document.querySelector('#allProducts').addEventListener('click',resetSearch);
 
 document.addEventListener('click',e=>{if(e.target.closest('[data-points]'))openDrawer('points');const b=e.target.closest('[data-info]');if(b){infoType=b.dataset.info;openDrawer('info')}});
+function detailExtraOptions(){
+ const current=items.get(detailKey)?.[6];if(!current)return [];
+ const allowed=contentStore.productExtraIds(current,cms.products);
+ return (data.find(d=>d[0]==='extras')?.[2]||[]).filter(p=>allowed.includes(p[5])&&!unavailable(p));
+}
 function renderDetailExtras(){
  const el=document.querySelector('#detailExtras');
- const extras=(data.find(d=>d[0]==='extras')?.[2]||[]).filter(p=>!unavailable(p));
- if(['extras','drinks'].includes(items.get(detailKey)?.[6].category)||!extras.length){el.innerHTML='';return}
+ const extras=detailExtraOptions();
+ el.hidden=!extras.length;
+ if(!extras.length){el.innerHTML='';return}
  el.innerHTML='<h3>Dodatki</h3>'+detailRail('extrasRail',extras.map(p=>{
   const id=esc(p[5]),name=esc(p[0]),picture=p[6].image?'<span class="extra-art actual-photo"'+bgStyle(p[6].image)+'></span>':ingredientArt(p[0]);
   return '<div class="extra-card" data-extra-id="'+id+'" data-count="0"><button class="extra-select" type="button" data-extra-action="select" aria-pressed="false" aria-label="Dodaj '+name+'">'+
@@ -226,7 +232,7 @@ function renderDetailExtras(){
 function extraCost(){let total=0;for(const [id,count] of detailExtraQuantities){const p=items.get(id);if(p&&!unavailable(p))total+=p[3]*count}return total}
 function changeExtraQuantity(id,action){
  const extra=items.get(id),current=detailExtraQuantities.get(id)||0;
- if(!extra||extra[6].category!=='extras'||unavailable(extra))return current;
+ if(!extra||!detailExtraOptions().some(p=>p[5]===id))return current;
  const next=action==='select'?(current||1):action==='plus'?Math.min(99,current+1):action==='minus'?Math.max(0,current-1):current;
  if(next)detailExtraQuantities.set(id,next);else detailExtraQuantities.delete(id);
  return next;

@@ -15,8 +15,34 @@
     return '';
   };
   const filePath=x=>typeof x==='string'&&x.length<=512&&/^(?:[a-zA-Z0-9_-]+\/)*[a-zA-Z0-9_.-]+\.(?:webp|png|jpe?g)$/i.test(x)&&!x.includes('..')?x:'';
+  const splitList=value=>String(value||'').split(',').map(x=>x.trim()).filter(Boolean);
+  const nameKey=value=>String(value||'').trim().normalize('NFC').toLocaleLowerCase('pl');
+  const catalogKey=kind=>kind==='ingredients'?'ingredientCatalog':'allergenCatalog';
+  function catalog(content,kind){
+    const stored=content.settings[catalogKey(kind)];
+    if(Array.isArray(stored))return stored;
+    const entries=new Map();
+    for(const product of content.products)for(const name of splitList(product[kind])){
+      const key=nameKey(name);if(!entries.has(key))entries.set(key,{name,image:''});
+    }
+    return [...entries.values()].sort((a,b)=>a.name.localeCompare(b.name,'pl'));
+  }
+  function cleanCatalog(values){
+    if(!Array.isArray(values)||values.length>1500)throw Error('Неверный формат справочника.');
+    const seen=new Set();
+    return values.map(x=>{const name=text(x?.name,160).trim(),key=nameKey(name);
+      if(!name||name.includes(',')||seen.has(key))throw Error('Название должно быть уникальным и без запятых.');
+      if(x.image&&!filePath(x.image))throw Error('Фото справочника должно быть файлом сайта.');
+      seen.add(key);return {name,image:filePath(x.image)};
+    });
+  }
+  function productExtraIds(product,products){
+    if(product.category==='extras')return [];
+    const extras=products.filter(p=>p.category==='extras').map(p=>p.id);
+    return Array.isArray(product.extraIds)?product.extraIds.filter(id=>extras.includes(id)):product.category==='drinks'?[]:extras;
+  }
   function assertFilePaths(content){
-    for(const entry of [...content.products,...content.banners,{image:content.settings.logo}]){
+    for(const entry of [...content.products,...content.banners,...catalog(content,'ingredients'),...catalog(content,'allergens'),{image:content.settings.logo}]){
       if(entry.image&&!filePath(entry.image))throw Error('Фото должно быть файлом сайта. Укажите относительный путь к файлу в GitHub.');
     }
     if(/data:\s*image\//i.test(JSON.stringify(content)))throw Error('В базе нельзя хранить изображения в формате data URL.');
@@ -33,11 +59,12 @@
     const products=raw.products.map(p=>{
       if(!text(p.name,160).trim()||typeof p.price!=='number'||!Number.isFinite(p.price)||p.price<0||p.price>100000)throw Error('Неверное название или цена товара.');
       if(!ids.has(p.category))throw Error('Товар без категории: '+p.name);
-      return {id:unique(p.id),category:p.category,name:text(p.name,160),quantity:text(p.quantity,80),description:text(p.description,1000),price:number(p.price),tile:tile(p.tile),image:image(p.image),weight:text(p.weight,80),energy:text(p.energy,80),ingredients:text(p.ingredients,3000),allergens:text(p.allergens,2000),protein:text(p.protein,80),fat:text(p.fat,80),carbs:text(p.carbs,80),salt:text(p.salt,80),visible:p.visible!==false,available:p.available!==false,newProduct:!!p.newProduct,verified:!!p.verified};
+      return {id:unique(p.id),category:p.category,name:text(p.name,160),quantity:text(p.quantity,80),description:text(p.description,1000),price:number(p.price),tile:tile(p.tile),image:image(p.image),weight:text(p.weight,80),energy:text(p.energy,80),ingredients:text(p.ingredients,3000),allergens:text(p.allergens,2000),protein:text(p.protein,80),fat:text(p.fat,80),carbs:text(p.carbs,80),salt:text(p.salt,80),visible:p.visible!==false,available:p.available!==false,newProduct:!!p.newProduct,verified:!!p.verified,...(Array.isArray(p.extraIds)?{extraIds:[...new Set(p.extraIds.filter(id))].slice(0,2000)}:{})};
     });
     const banners=raw.banners.map(b=>({id:unique(b.id),title:text(b.title,150),subtitle:text(b.subtitle,100),category:ids.has(b.category)?b.category:'',button:text(b.button,80),tile:tile(b.tile),image:image(b.image),visible:b.visible!==false}));
     const s=raw.settings, settings={};for(const k of ['brand','phone','phoneNote','address','city','about','delivery','seoTitle','seoDescription','footer'])settings[k]=text(s[k],k==='about'||k==='delivery'?4000:300);
     settings.logo=image(s.logo)||'rolloni-logo-smile.webp';
+    for(const kind of ['ingredients','allergens']){const k=catalogKey(kind);if(s[k]!==undefined)settings[k]=cleanCatalog(s[k])}
     return {schema:1,categories,products,banners,settings};
   };
   const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -115,5 +142,5 @@
     if(!Array.isArray(result?.paths)||files.some(f=>!result.paths.includes(f.path)))throw Error('GitHub не подтвердил загрузку всех фото.');
     return result;
   }
-  root.RolloniContent={clean,esc,image,filePath,assertFilePaths,draft,save,clear,defaults,published,configured:()=>!!cfg(),login,isAdmin,verifySession,logout,forgetSession,migrateDraft,publishDelta,uploadMedia};
+  root.RolloniContent={clean,esc,image,filePath,splitList,nameKey,catalogKey,catalog,productExtraIds,assertFilePaths,draft,save,clear,defaults,published,configured:()=>!!cfg(),login,isAdmin,verifySession,logout,forgetSession,migrateDraft,publishDelta,uploadMedia};
 })(window);
