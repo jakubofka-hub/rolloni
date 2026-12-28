@@ -1650,6 +1650,16 @@ window.RolloniDictionary={
     "uk": "Не вдалося завантажити меню. Оновіть сторінку.",
     "ru": "Не удалось загрузить меню. Обновите страницу."
   },
+  "Przewiń szybkie przejścia w lewo": {
+    "en": "Scroll quick links left",
+    "uk": "Гортати швидкі переходи ліворуч",
+    "ru": "Листать быстрые переходы влево"
+  },
+  "Przewiń szybkie przejścia w prawo": {
+    "en": "Scroll quick links right",
+    "uk": "Гортати швидкі переходи праворуч",
+    "ru": "Листать быстрые переходы вправо"
+  },
   "Przewiń kategorie w lewo": {
     "en": "Scroll categories left",
     "uk": "Гортати категорії ліворуч",

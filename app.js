@@ -34,7 +34,7 @@ document.querySelectorAll('.brand-logo').forEach(img=>{img.src=imageSource(s.log
 document.querySelector('.footer-inner p').textContent=s.footer;
 if(preview){const notice=document.createElement('a');notice.href='admin/';notice.className='cms-preview-notice';notice.textContent='PODGLĄD • Черновик виден только в этом браузере — вернуться в админку';document.body.prepend(notice)}
 document.querySelector('.quick-links').innerHTML=visibleCategories.filter(c=>c.quick).map(c=>{const src=contentStore.resolveImage(s,'category',c.image);return '<button data-go="'+esc(c.id)+'" class="quick-link"><span class="photo '+(src?'category-photo':'photo-missing')+'"'+bgStyle(src)+' aria-hidden="true"></span><span>'+esc(c.quickName||c.name)+'</span></button>'}).join('');
-document.querySelector('.quick-links').hidden=!visibleCategories.some(c=>c.quick);
+document.querySelector('.quick-links-rail').hidden=!visibleCategories.some(c=>c.quick);
 const publishedBanners=cms.banners.filter(b=>b.visible);
 document.getElementById('promoTrack').innerHTML=publishedBanners.map((b,i)=>'<article class="promo p'+(i+1)+'" data-slide="'+i+'"><div class="promo-img photo '+(b.image?'cms-banner-image':'photo-missing')+'"'+bgStyle(b.image)+'></div><div class="promo-copy"><small>'+esc(b.subtitle)+'</small><h2>'+esc(tr(b.title)).replace(/\n/g,'<br>')+'</h2>'+(categoryIds.has(b.category)&&b.button?'<button data-go="'+esc(b.category)+'">'+esc(b.button)+'</button>':'')+'</div></article>').join('');
 document.querySelector('.promo-carousel').hidden=!publishedBanners.length;
@@ -45,16 +45,21 @@ for(const [id,title,products] of data){categories.insertAdjacentHTML('beforeend'
 compactCategories.innerHTML=categories.innerHTML;
 const compactCategoryRail=document.getElementById('compactCategoryRail'),backToTop=document.getElementById('backToTop');
 const reducedNavigationMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
-function setupCategoryNavigation(nav){
+function setupCategoryNavigation(nav,step=null){
  const rail=nav.parentElement,prev=rail.querySelector('[data-category-scroll="-1"]'),next=rail.querySelector('[data-category-scroll="1"]');
  const update=()=>{const max=Math.max(0,nav.scrollWidth-nav.clientWidth),visible=nav.clientWidth>0;prev.disabled=!visible||nav.scrollLeft<=2;next.disabled=!visible||nav.scrollLeft>=max-2};
- const move=direction=>{nav.scrollBy({left:direction*Math.max(1,Math.floor(nav.clientWidth*.8)),behavior:reducedNavigationMotion.matches?'instant':'smooth'});update()};
+ const move=direction=>{nav.scrollBy({left:direction*Math.max(1,step?step():Math.floor(nav.clientWidth*.8)),behavior:reducedNavigationMotion.matches?'instant':'smooth'});update()};
  prev.addEventListener('click',()=>move(-1));next.addEventListener('click',()=>move(1));
  nav.addEventListener('scroll',update,{passive:true});
  nav.addEventListener('wheel',e=>{if(nav.scrollWidth>nav.clientWidth&&Math.abs(e.deltaY)>Math.abs(e.deltaX)){const before=nav.scrollLeft;nav.scrollLeft+=e.deltaY;if(nav.scrollLeft!==before)e.preventDefault()}},{passive:false});
  const observer=new ResizeObserver(update);observer.observe(nav);for(const child of nav.children)observer.observe(child);
  update();return update;
 }
+const quickLinks=document.getElementById('quickLinks');
+setupCategoryNavigation(quickLinks,()=>{
+ const first=quickLinks.firstElementChild,next=first?.nextElementSibling;
+ return first&&next?next.getBoundingClientRect().left-first.getBoundingClientRect().left:quickLinks.clientWidth;
+});
 const updateCategoryArrows=[setupCategoryNavigation(categories),setupCategoryNavigation(compactCategories)];
 backToTop.addEventListener('click',e=>{if(e.detail===0)document.querySelector('.top .brand')?.focus({preventScroll:true});window.scrollTo({top:0,behavior:reducedNavigationMotion.matches?'instant':'smooth'})});
 let favorites=[];try{const saved=JSON.parse(localStorage.getItem((preview?'rolloni-preview-favorites':'atelier-favorites'))||'[]');if(Array.isArray(saved))favorites=saved.filter(k=>items.has(k))}catch{}
@@ -311,20 +316,7 @@ function renderInfo(type){const content={location:['Adres restauracji',''+s.addr
 
 document.querySelector('header .brand').addEventListener('click',resetSearch);
 
-/* Brand palette preference, kept locally in this browser. */
-(()=>{
- const root=document.documentElement;
- const buttons=[...document.querySelectorAll('[data-theme-choice]')];
- function applyTheme(theme,persist=false){
-   const selected=['mint','red','purple','gold','orange','amethyst'].includes(theme)?theme:'mint';
-   root.dataset.theme=selected;
-   buttons.forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.themeChoice===selected)));
-   if(persist)try{localStorage.setItem('rolloni-theme',selected)}catch{}
- }
- applyTheme(root.dataset.theme);
- buttons.forEach(button=>button.addEventListener('click',()=>applyTheme(button.dataset.themeChoice,true)));
- window.addEventListener('storage',event=>{if(event.key==='rolloni-theme')applyTheme(event.newValue)});
-})();
+/* The storefront uses a single permanent brand palette. */
 
 
 // Keep the same cart when returning from a product/category page or another tab.

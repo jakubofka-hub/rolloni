@@ -133,7 +133,12 @@ body{background:#fff}
 .promo-arrow{width:35px;height:35px;font-size:27px;background:#ffffffec;box-shadow:none}
 .promo-prev{left:10px}.promo-next{right:10px}
 .promo-pagination{padding:12px 0 4px}
-.quick-links{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:14px;margin:12px 0 29px}
+.quick-links-rail{display:flex;align-items:center;gap:8px;min-width:0;margin:12px 0 29px}
+.quick-links-rail[hidden]{display:none!important}
+.quick-links{display:flex;flex:1 1 0;min-width:0;width:0;gap:var(--quick-gap,14px);overflow-x:auto;overflow-y:hidden;scrollbar-width:none;scroll-snap-type:x proximity;padding:4px 0 6px;--quick-card-width:calc((100% - 5 * var(--quick-gap,14px))/6)}
+.quick-links::-webkit-scrollbar{display:none}
+.quick-link{flex:0 0 var(--quick-card-width);min-width:0;scroll-snap-align:start}
+.quick-link:focus-visible{outline-offset:-3px}
 .quick-link{border:1px solid var(--theme-line);background:var(--theme-tint);border-radius:12px;overflow:hidden;padding:0;display:flex;flex-direction:column;align-items:stretch;color:var(--ink);font-weight:700;font-size:14px;text-align:left;transition:box-shadow .15s,transform .15s}
 .quick-link:hover{transform:translateY(-3px);box-shadow:0 8px 20px #2c211211}
 .quick-link .photo{display:block;width:100%;aspect-ratio:1.35}
@@ -161,8 +166,8 @@ body{background:#fff}
 .product .add{border-radius:8px;background:var(--theme-soft);color:var(--theme-hover);padding:9px 11px;font-size:13px;font-weight:700}
 .product .add:hover{background:var(--theme-primary);color:white}
 .footer-inner{padding-block:30px;align-items:flex-start}.footer-inner p{margin:12px 0 0}
-@media(max-width:1020px){.wrap{padding-inline:24px}.header-actions{gap:14px}.cards{gap:26px 15px}.product .add-label{font-size:12px}.product .bag-icon{display:none}.quick-links{gap:10px}.quick-link span:last-child{font-size:12px;padding:9px 8px}}
-@media(max-width:720px){:root{--sticky-height:115px}.wrap{padding-inline:14px}.top{height:64px;gap:9px}.menu-trigger span:last-child{display:none}.top .brand{margin-right:auto}.header-actions{gap:6px}.header-actions .plain{padding:5px}.header-actions .plain span:last-child{display:none}.header-actions .ico{font-size:23px}.cart-button{padding:8px 9px}.promo-carousel{padding-top:15px}.promo-track{grid-template-columns:1fr;gap:0}.promo-track .promo{height:225px;border-radius:14px}.promo-track .promo-copy{padding:22px 26px}.promo-track .promo h2{font-size:34px}.promo-arrow{width:29px;height:29px;font-size:23px}.quick-links{display:flex;overflow-x:auto;margin-bottom:18px;padding-bottom:4px;scrollbar-width:none}.quick-link{flex:0 0 135px}.catbar{top:64px}.categories{height:51px}.categories a{font-size:13px;padding:7px 11px}.menu-intro{margin:20px 0 12px}.menu-intro h1{font-size:26px}.menu-tools{margin-bottom:20px}.section{padding-bottom:30px}.section-heading h2{font-size:22px}.cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 12px}.product-photo{aspect-ratio:1.12;border-radius:10px}.product-body{padding-top:8px}.product h3{font-size:15px;min-height:0}.product .weight{font-size:11px}.product .card-description{font-size:12px;min-height:34px}.product .price{font-size:17px}.product .favorite{width:24px;font-size:20px}.product .add{padding:7px 8px;font-size:11px}.product .add-label{font-size:11px}.footer-inner{gap:14px}}
+@media(max-width:1020px){.wrap{padding-inline:24px}.header-actions{gap:14px}.cards{gap:26px 15px}.product .add-label{font-size:12px}.product .bag-icon{display:none}.quick-links{--quick-gap:10px}.quick-link span:last-child{font-size:12px;padding:9px 8px}}
+@media(max-width:720px){:root{--sticky-height:115px}.wrap{padding-inline:14px}.top{height:64px;gap:9px}.menu-trigger span:last-child{display:none}.top .brand{margin-right:auto}.header-actions{gap:6px}.header-actions .plain{padding:5px}.header-actions .plain span:last-child{display:none}.header-actions .ico{font-size:23px}.cart-button{padding:8px 9px}.promo-carousel{padding-top:15px}.promo-track{grid-template-columns:1fr;gap:0}.promo-track .promo{height:225px;border-radius:14px}.promo-track .promo-copy{padding:22px 26px}.promo-track .promo h2{font-size:34px}.promo-arrow{width:29px;height:29px;font-size:23px}.quick-links-rail{margin-bottom:18px}.catbar{top:64px}.categories{height:51px}.categories a{font-size:13px;padding:7px 11px}.menu-intro{margin:20px 0 12px}.menu-intro h1{font-size:26px}.menu-tools{margin-bottom:20px}.section{padding-bottom:30px}.section-heading h2{font-size:22px}.cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 12px}.product-photo{aspect-ratio:1.12;border-radius:10px}.product-body{padding-top:8px}.product h3{font-size:15px;min-height:0}.product .weight{font-size:11px}.product .card-description{font-size:12px;min-height:34px}.product .price{font-size:17px}.product .favorite{width:24px;font-size:20px}.product .add{padding:7px 8px;font-size:11px}.product .add-label{font-size:11px}.footer-inner{gap:14px}}
 @media(max-width:380px){.menu-trigger{padding:5px 0}.header-actions{gap:3px}.product-bottom{flex-wrap:wrap}.product-actions{margin-left:auto}.product .card-description{display:none}}
 /* Keep navigation arrows clear of campaign text. */
 .promo-arrow{top:12px;transform:none}
@@ -184,9 +189,9 @@ body.drawer-open .site-shell{width:calc(100% - var(--drawer-width))}
 body.drawer-open .top{gap:14px}body.drawer-open .header-actions{gap:12px}
 body.drawer-open .promo-track .promo-copy{padding:22px 26px}
 body.drawer-open .promo-track .promo h2{font-size:clamp(29px,3vw,44px)}
-body.drawer-open .quick-links{gap:10px}
+body.drawer-open .quick-links{--quick-gap:10px}
 @media(min-width:861px) and (max-width:1450px){body.drawer-open .cards{grid-template-columns:repeat(3,minmax(0,1fr))}body.drawer-open .wrap{padding-inline:22px}body.drawer-open .quick-link span:last-child{font-size:12px}body.drawer-open .promo-track .promo{height:clamp(220px,23vw,300px)}}
-@media(min-width:861px) and (max-width:1050px){body.drawer-open .cards{grid-template-columns:repeat(2,minmax(0,1fr))}body.drawer-open .quick-links{grid-template-columns:repeat(3,minmax(0,1fr))}body.drawer-open .header-actions{gap:8px}body.drawer-open .header-actions #pointsBtn{display:none}body.drawer-open .promo-track .promo h2{font-size:28px}body.drawer-open .promo-track .promo-copy{padding:15px}}
+@media(min-width:861px) and (max-width:1050px){body.drawer-open .cards{grid-template-columns:repeat(2,minmax(0,1fr))}body.drawer-open .header-actions{gap:8px}body.drawer-open .header-actions #pointsBtn{display:none}body.drawer-open .promo-track .promo h2{font-size:28px}body.drawer-open .promo-track .promo-copy{padding:15px}}
 
 /* Merge category navigation into the sticky header after reaching the catalogue. */
 .catbar{position:relative;top:auto;z-index:1}
@@ -313,92 +318,8 @@ body{background:#fff;accent-color:var(--accent)}
   .product .product-photo .photo { transition: none; }
 }
 
-/* Brand palettes retain white surfaces. */
+/* ROLLONI's permanent purple-pink brand palette. */
 :root {
-  --theme-primary:#05796d;
-  --theme-highlight:#04a398;
-  --theme-hover:#045c53;
-  --theme-fill:#bdece6;
-  --theme-fill-hover:#a4e2da;
-  --theme-soft:#e4f6f3;
-  --theme-tint:#f1faf8;
-  --theme-line:#d8ece8;
-  --theme-ink:#075e55;
-  --theme-muted:#58756e;
-  --theme-shadow:#05796d20;
-  --theme-banner:#12675d; --theme-banner-mid:#12675ded; --theme-banner-end:#12675d70;
-  --theme-banner-dark:#183f39; --theme-banner-dark-mid:#183f39ed; --theme-banner-dark-end:#183f3970;
-  --theme-banner-alt:#25594f; --theme-banner-alt-mid:#25594fed; --theme-banner-alt-end:#25594f70;
-  --ink:#222423;
-  --paper:#fff;
-}
-:root[data-theme="red"] {
-  --theme-primary:#d93c2c;
-  --theme-highlight:#d93c2c;
-  --theme-hover:#b72d20;
-  --theme-fill:#f8ccc5;
-  --theme-fill-hover:#f5b5ab;
-  --theme-soft:#fcece9;
-  --theme-tint:#fff5f3;
-  --theme-line:#f1d8d3;
-  --theme-ink:#9c261d;
-  --theme-muted:#87635d;
-  --theme-shadow:#d93c2c20;
-  --theme-banner:#9c291f; --theme-banner-mid:#9c291fed; --theme-banner-end:#9c291f70;
-  --theme-banner-dark:#54221c; --theme-banner-dark-mid:#54221ced; --theme-banner-dark-end:#54221c70;
-  --theme-banner-alt:#863b2d; --theme-banner-alt-mid:#863b2ded; --theme-banner-alt-end:#863b2d70;
-}
-:root[data-theme="purple"] {
-  --theme-primary:#7440b5;
-  --theme-highlight:#8e54ce;
-  --theme-hover:#59308d;
-  --theme-fill:#e4d4f7;
-  --theme-fill-hover:#d8bff2;
-  --theme-soft:#f0e7fa;
-  --theme-tint:#faf6fe;
-  --theme-line:#e8dcf3;
-  --theme-ink:#583284;
-  --theme-muted:#78658e;
-  --theme-shadow:#7440b520;
-  --theme-banner:#633b92; --theme-banner-mid:#633b92ed; --theme-banner-end:#633b9270;
-  --theme-banner-dark:#3b255b; --theme-banner-dark-mid:#3b255bed; --theme-banner-dark-end:#3b255b70;
-  --theme-banner-alt:#7853a1; --theme-banner-alt-mid:#7853a1ed; --theme-banner-alt-end:#7853a170;
-}
-:root[data-theme="gold"] {
-  --theme-primary:#ffc400;
-  --theme-highlight:#e6ad00;
-  --theme-hover:#f2b600;
-  --theme-fill:#ffe480;
-  --theme-fill-hover:#ffd84d;
-  --theme-soft:#fff1b3;
-  --theme-tint:#fffbed;
-  --theme-line:#f1dd91;
-  --theme-ink:#574000;
-  --theme-muted:#78621f;
-  --theme-shadow:#e6ad0033;
-  --theme-banner:#b38106; --theme-banner-mid:#b38106ed; --theme-banner-end:#b3810670;
-  --theme-banner-dark:#50350e; --theme-banner-dark-mid:#50350eed; --theme-banner-dark-end:#50350e70;
-  --theme-banner-alt:#d3a113; --theme-banner-alt-mid:#d3a113ed; --theme-banner-alt-end:#d3a11370;
-}
-/* Fuchsia replaces the former orange theme; keep its saved preference key. */
-:root[data-theme="orange"] {
-  --theme-primary:#b91aad;
-  --theme-highlight:#d12fc5;
-  --theme-hover:#95118b;
-  --theme-fill:#f4c9f0;
-  --theme-fill-hover:#edb3e8;
-  --theme-soft:#fae3f7;
-  --theme-tint:#fff5fe;
-  --theme-line:#ecd2e9;
-  --theme-ink:#7c1475;
-  --theme-muted:#805879;
-  --theme-shadow:#b91aad26;
-  --theme-banner:#9c1b91; --theme-banner-mid:#9c1b91ed; --theme-banner-end:#9c1b9170;
-  --theme-banner-dark:#4e1049; --theme-banner-dark-mid:#4e1049ed; --theme-banner-dark-end:#4e104970;
-  --theme-banner-alt:#ad309f; --theme-banner-alt-mid:#ad309fed; --theme-banner-alt-end:#ad309f70;
-}
-/* Purple-pink midpoint, retaining the sixth theme's saved key. */
-:root[data-theme="amethyst"] {
   --theme-primary:#972db1;
   --theme-highlight:#b042ca;
   --theme-hover:#77218c;
@@ -413,103 +334,19 @@ body{background:#fff;accent-color:var(--accent)}
   --theme-banner:#802b92; --theme-banner-mid:#802b92ed; --theme-banner-end:#802b9270;
   --theme-banner-dark:#451b52; --theme-banner-dark-mid:#451b52ed; --theme-banner-dark-end:#451b5270;
   --theme-banner-alt:#9342a0; --theme-banner-alt-mid:#9342a0ed; --theme-banner-alt-end:#9342a070;
+  --ink:#222423;
+  --paper:#fff;
 }
 body{background:#fff}
 .utility-inner{gap:12px}
-.theme-switch{display:flex;align-items:center;gap:4px;padding:2px 4px;border:1px solid var(--line);border-radius:999px;background:#fff;flex:none;margin-left:auto}
-.theme-switch button{appearance:none;display:grid;place-items:center;width:25px;height:25px;border:1px solid transparent;border-radius:50%;background:#fff;padding:3px;flex-shrink:0;cursor:pointer}
-.theme-switch button[aria-pressed="true"]{border-color:var(--swatch);box-shadow:0 0 0 1px var(--swatch)}
-.theme-switch button::before{content:"";width:17px;height:17px;display:grid;place-items:center;background:var(--swatch);border-radius:50%;color:#fff;font-size:12px;font-weight:800;line-height:1}
-.theme-switch button[aria-pressed="true"]::before{content:"✓"}
-.theme-switch button[data-theme-choice="mint"]{--swatch:#05796d}
-.theme-switch button[data-theme-choice="red"]{--swatch:#d93c2c}
-.theme-switch button[data-theme-choice="purple"]{--swatch:#7440b5}
-.theme-switch button[data-theme-choice="gold"]{--swatch:#ffc400}
-.theme-switch button[data-theme-choice="orange"]{--swatch:#b91aad}
-.theme-switch button[data-theme-choice="amethyst"]{--swatch:#972db1}
-.theme-switch button:hover{background:var(--theme-tint)}
-.theme-switch button:focus-visible{outline:2px solid var(--theme-highlight);outline-offset:2px}
-.theme-switch--compact{display:none;margin:0}
-.compact-header .theme-switch--compact{display:flex}
+.utility-inner .language-switch{margin-right:auto}
+.utility-inner .header-phone{margin-left:auto}
+.theme-switch{display:none!important}
 .categories a:not(.active):hover,.compact-categories a:not(.active):hover{background:var(--theme-soft);color:var(--theme-ink)}
 .ingredient-chip,.detail-quantity button,.account-order{background:var(--theme-tint);border-color:var(--line)}
 .promo-dot[aria-current="true"]::after{background:var(--theme-highlight)}
-@container(max-width:540px){
-  .utility-inner{gap:7px}
-  .header-phone small{display:none}
-  .theme-switch{gap:2px;padding:2px}
-  .theme-switch button{width:23px;height:23px;padding:3px}
-  .theme-switch button::before{width:15px;height:15px;font-size:11px}
-  .compact-header .theme-switch--compact{gap:2px}
-}
-
-/* The mint logo uses the same transparent image and selectively recolors its reds. */
-:root:not([data-theme="red"]):not([data-theme="purple"]):not([data-theme="gold"]):not([data-theme="orange"]):not([data-theme="amethyst"]) .brand-logo{filter:url(#rolloni-mint-logo)}
-:root[data-theme="purple"] .brand-logo,:root[data-theme="purple"] .seo-brand img{filter:url(#rolloni-purple-logo)}
-:root[data-theme="gold"] .brand-logo,:root[data-theme="gold"] .seo-brand img{filter:url(#rolloni-gold-logo)}
-:root[data-theme="orange"] .brand-logo,:root[data-theme="orange"] .seo-brand img{filter:url(#rolloni-fuchsia-logo)}
-:root[data-theme="amethyst"] .brand-logo,:root[data-theme="amethyst"] .seo-brand img{filter:url(#rolloni-orchid-logo)}
-
-/* Red branding: neutral control surfaces, mint basket interaction. */
-:root[data-theme="red"] {
-  --theme-fill:#e7e9eb;
-  --theme-fill-hover:#dadddf;
-  --theme-soft:#f0f1f2;
-  --theme-tint:#f6f7f8;
-  --theme-line:#e2e4e6;
-  --theme-ink:#34383b;
-  --theme-muted:#71767a;
-  --theme-shadow:#22242312;
-  --basket-hover:#05796d;
-  --basket-hover-soft:#bdece6;
-}
-/* Solid red selected controls; inactive controls remain neutral gray. */
-:root[data-theme="red"] .mode-btn[aria-pressed="true"],
-:root[data-theme="red"] .categories a.active,
-:root[data-theme="red"] .compact-categories a.active,
-:root[data-theme="red"] .filter-toggle.filter-active {
-  background:var(--theme-primary);
-  color:#fff;
-  border-color:var(--theme-primary);
-  box-shadow:none;
-}
-:root[data-theme="red"] .mode-btn:not([aria-pressed="true"]):hover {
-  background:var(--theme-fill);
-}
-:root[data-theme="red"] .full,
-:root[data-theme="red"] .add,
-:root[data-theme="red"] .product .add,
-:root[data-theme="red"] .header-actions .cart-button .action-icon {
-  background:var(--theme-soft);
-  color:var(--theme-ink);
-  border-color:var(--theme-line);
-  transition:background-color .18s ease,color .18s ease,border-color .18s ease;
-}
-:root[data-theme="red"] .full:hover:not(:disabled),
-:root[data-theme="red"] .secondary-btn:hover:not(:disabled),
-:root[data-theme="red"] .page-controls button:hover:not(:disabled),
-:root[data-theme="red"] .quantity button:hover:not(:disabled),
-:root[data-theme="red"] .detail-quantity button:hover:not(:disabled) {
-  background:var(--theme-fill);
-}
-/* Product cards, search results, detail dialog and header basket. */
-:root[data-theme="red"] .add:hover:not(:disabled),
-:root[data-theme="red"] .add:focus-visible:not(:disabled),
-:root[data-theme="red"] .header-actions .cart-button:hover .action-icon,
-:root[data-theme="red"] .header-actions .cart-button:focus-visible .action-icon {
-  background:var(--basket-hover);
-  color:#fff;
-  border-color:var(--basket-hover);
-}
-:root[data-theme="red"] .header-actions .cart-button:hover,
-:root[data-theme="red"] .header-actions .cart-button:focus-visible {
-  color:var(--basket-hover);
-}
-:root[data-theme="red"] .header-actions .cart-button:hover b,
-:root[data-theme="red"] .header-actions .cart-button:focus-visible b {
-  background:var(--basket-hover-soft);
-  color:var(--basket-hover);
-}
+@container(max-width:540px){.utility-inner{gap:7px}.header-phone small{display:none}}
+.brand-logo,.seo-brand img{filter:url(#rolloni-orchid-logo)}
 
 /* Neutral promotional artwork shared by all brand themes. */
 .promo-track .promo::after,
@@ -546,7 +383,7 @@ body{background:#fff}
 /* Content manager image support and private preview label. */
 .cms-banner-image{background-size:cover;background-position:center}
 .promo-carousel.single-promo .promo-track .promo{flex-basis:100%;width:100%}
-.promo-carousel[hidden],.quick-links[hidden],.promo-arrow[hidden]{display:none!important}
+.promo-carousel[hidden],.quick-links-rail[hidden],.quick-links[hidden],.promo-arrow[hidden]{display:none!important}
 .cms-preview-notice{display:block;background:#f9e9bd;color:#5d470f;text-align:center;padding:8px;font-size:13px;font-weight:650}
 .add:disabled{opacity:.55;cursor:not-allowed}
 
@@ -765,7 +602,7 @@ body{background:#fff}
 .language-options button:hover,.language-options button[aria-pressed=true]{background:var(--theme-soft)}
 .seo-header .language-switch{margin-right:auto}.seo-header{flex-wrap:wrap}
 @container(max-width:540px){.utility-inner{gap:4px}.language-switch summary{padding:0 4px;gap:3px;font-size:12px}.language-switch summary svg{width:16px;height:16px}.lang-chevron{display:none}.header-phone{font-size:12px}.utility-inner .header-phone svg{display:none}}
-@media(max-width:360px){.utility-inner .theme-switch{gap:0;padding:1px}.utility-inner .theme-switch button{width:20px;height:20px;padding:2px}.utility-inner .header-phone{gap:1px;font-size:11px}}
+@media(max-width:360px){.utility-inner .header-phone{gap:1px;font-size:11px}}
 
 /* Pin the new-product label to the photo independently of hover zoom. */
 .product-photo > .product-tag{position:absolute;left:8px;bottom:8px;z-index:2;margin:0;pointer-events:none}
@@ -792,36 +629,22 @@ body{background:#fff}
  .compact-header .sticky{--compact-main-height:106px}
  .compact-header .top{display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:58px 42px;align-content:center;gap:0 7px}
  .compact-header .top .brand{grid-column:1;grid-row:1}
- .compact-header .theme-switch--compact{grid-column:2;grid-row:1;justify-self:end}
  .compact-header .header-actions{grid-column:3;grid-row:1;margin-left:0}
  .compact-header .compact-category-rail{grid-column:1/-1;grid-row:2;align-self:stretch;width:100%}
  .category-rail{gap:4px}.category-scroll,.compact-category-rail .category-scroll{width:28px;height:28px}
 }
 @media(prefers-reduced-motion:reduce){.category-scroll,.back-to-top{transition:none}}
 
-@media(max-width:360px){.compact-header .theme-switch button{width:20px;height:20px;padding:2px}.compact-header .theme-switch button::before{width:14px;height:14px}}
-
-/* Bright gold uses dark foregrounds on light surfaces and saturated controls. */
-:root[data-theme="gold"] :is(.mode-btn[aria-pressed="true"],.categories a.active,.compact-categories a.active,.filter-toggle.filter-active,.filter-active,.full,.detail-add,.add,.product .add:hover,.header-actions .cart-button .action-icon,.mark,.points-card,.extra-card:has(input:checked) .extra-check,.category-scroll:not(:disabled):hover,.back-to-top:hover,.fulfillment-dialog-switch button[aria-pressed="true"],.fulfillment-confirm,.seo-button,.seo-card .seo-card-add:hover,.seo-header .seo-cart-link:hover){color:var(--theme-ink)}
-:root[data-theme="gold"] .seo-button:hover{background:var(--theme-hover);color:var(--theme-ink)}
-:root[data-theme="gold"] :is(.product-tag,.product .add,.pin,.mode button.selected,.favorite.selected,.product-title:hover,.detail-tabs button[aria-selected="true"],.rail-arrow:hover:not(:disabled),.extra-check,.extra-select-hint,.extra-stepper button,.detail-title-action:hover,.language-options button span:last-child:not(:nth-child(2)),.category-scroll,.back-to-top,.fulfillment-pickup-card svg){color:var(--theme-ink)}
-:root[data-theme="gold"] .theme-switch button[data-theme-choice="gold"]::before{color:#493600}
-:root[data-theme="gold"] .theme-switch button[data-theme-choice="gold"][aria-pressed="true"]{border-color:#a57700;box-shadow:0 0 0 1px #a57700}
-:root[data-theme="gold"] :is(button,a):focus-visible{outline-color:#a57700}
-
-/* Fuchsia keeps white text on filled controls. */
-:root[data-theme="orange"] .seo-button:hover{background:var(--theme-hover);color:#fff}
-
-@media(max-width:420px){.compact-header .theme-switch--compact{gap:0;padding:2px}.compact-header .theme-switch button{width:19px;height:19px;padding:2px}.compact-header .theme-switch button::before{width:14px;height:14px;font-size:10px}}
-@media(max-width:360px){.utility-inner .theme-switch{gap:0;padding:1px}.utility-inner .theme-switch button{width:18px;height:18px;padding:2px}.utility-inner .theme-switch button::before{width:13px;height:13px;font-size:10px}.compact-header .top .brand .brand-logo{max-width:83px}}
 
 /* Reuse the header shopping bag in cards and related products. */
 svg.bag-icon{display:inline-block;width:18px;height:18px;flex:0 0 18px;vertical-align:middle;pointer-events:none}
 @media(max-width:1020px){.product svg.bag-icon{display:inline-block;width:16px;height:16px;flex-basis:16px}}
 @media(max-width:560px){.product svg.bag-icon{width:14px;height:14px;flex-basis:14px}.product .add-label{white-space:normal;text-align:center;line-height:1.15}}
 
-/* A sixth swatch stays within the existing compact header slots. */
-:root[data-theme="amethyst"] .seo-button:hover{background:var(--theme-hover);color:#fff}
-@container(max-width:540px){.utility-inner .theme-switch{gap:0;padding:2px}.utility-inner .theme-switch button{width:21px;height:21px;padding:2px}}
-@media(max-width:420px){.compact-header .theme-switch button{width:18px;height:18px;padding:1px}.compact-header .theme-switch button::before{width:13px;height:13px;font-size:10px}.compact-header .top{padding-inline:10px;column-gap:4px}.compact-header .header-actions{gap:3px}}
-@media(max-width:360px){.utility-inner .theme-switch{padding:1px}.utility-inner .theme-switch button{width:17px;height:17px;padding:1px}.utility-inner .theme-switch button::before{width:12px;height:12px}.compact-header .top .brand .brand-logo{max-width:76px}}
+
+/* Quick links remain a single swipeable row with dedicated arrow slots. */
+.quick-links-rail>.category-scroll{width:32px;height:32px}
+@container(max-width:1100px){.quick-links{--quick-card-width:calc((100% - 3 * var(--quick-gap,14px))/4)}}
+@container(max-width:760px){.quick-links{--quick-card-width:calc((100% - 2 * var(--quick-gap,14px))/3)}}
+@container(max-width:540px){.quick-links{--quick-card-width:calc((100% - var(--quick-gap,14px))/2)}.quick-links-rail{gap:4px}.quick-links-rail>.category-scroll{width:28px;height:28px}}
+.seo-button:hover{background:var(--theme-hover);color:#fff}
