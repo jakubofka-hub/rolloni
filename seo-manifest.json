@@ -1,5 +1,5 @@
 {
-  "revision": 39,
+  "revision": 40,
   "products": {
     "sets-1": "menu/tokyo-set-sets-1/",
     "sets-2": "menu/family-set-sets-2/",
@@ -59,7 +59,8 @@
     "cat-abd5bab145cd4b08b0c9950c27ab5024": "menu/kategorie/zestawy-zapiekane-cat-abd5bab145cd4b08b0c9950c27ab5024/",
     "cat-d809e6ad52e542e699b61be59b99768d": "menu/kategorie/zestawy-w-tempurze-cat-d809e6ad52e542e699b61be59b99768d/",
     "extras": "menu/kategorie/dodatki-extras/",
-    "drinks": "menu/kategorie/napoje-drinks/"
+    "drinks": "menu/kategorie/napoje-drinks/",
+    "cat-caf0f9f0fa3c4b709e3c22e9f7431a60": "menu/kategorie/desery-cat-caf0f9f0fa3c4b709e3c22e9f7431a60/"
   },
   "pages": [
     "dostawa/index.html",
@@ -84,6 +85,7 @@
     "menu/imbir-extras-1/index.html",
     "menu/kappa-maki-maki-1/index.html",
     "menu/kategorie/dania-glowne-wok-cat-e5f82b704d8d494a8b1ce4bd0806acfe/index.html",
+    "menu/kategorie/desery-cat-caf0f9f0fa3c4b709e3c22e9f7431a60/index.html",
     "menu/kategorie/dodatki-extras/index.html",
     "menu/kategorie/frytki-cat-0d85f87f3c1440ba9461097e6e8fe384/index.html",
     "menu/kategorie/futomaki-cat-9774949ba3164a87abb5012c2470c2ff/index.html",
