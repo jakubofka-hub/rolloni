@@ -380,21 +380,22 @@ body{background:#fff;accent-color:var(--accent)}
   --theme-banner-dark:#50350e; --theme-banner-dark-mid:#50350eed; --theme-banner-dark-end:#50350e70;
   --theme-banner-alt:#d3a113; --theme-banner-alt-mid:#d3a113ed; --theme-banner-alt-end:#d3a11370;
 }
+/* Fuchsia replaces the former orange theme; keep its saved preference key. */
 :root[data-theme="orange"] {
-  --theme-primary:#ff7900;
-  --theme-highlight:#e96500;
-  --theme-hover:#ed6c00;
-  --theme-fill:#ffc78f;
-  --theme-fill-hover:#ffb773;
-  --theme-soft:#ffe1c5;
-  --theme-tint:#fff5ec;
-  --theme-line:#f4d0b1;
-  --theme-ink:#401d00;
-  --theme-muted:#88562d;
-  --theme-shadow:#ff790033;
-  --theme-banner:#c65a0a; --theme-banner-mid:#c65a0aed; --theme-banner-end:#c65a0a70;
-  --theme-banner-dark:#582800; --theme-banner-dark-mid:#582800ed; --theme-banner-dark-end:#58280070;
-  --theme-banner-alt:#d66b19; --theme-banner-alt-mid:#d66b19ed; --theme-banner-alt-end:#d66b1970;
+  --theme-primary:#b91aad;
+  --theme-highlight:#d12fc5;
+  --theme-hover:#95118b;
+  --theme-fill:#f4c9f0;
+  --theme-fill-hover:#edb3e8;
+  --theme-soft:#fae3f7;
+  --theme-tint:#fff5fe;
+  --theme-line:#ecd2e9;
+  --theme-ink:#7c1475;
+  --theme-muted:#805879;
+  --theme-shadow:#b91aad26;
+  --theme-banner:#9c1b91; --theme-banner-mid:#9c1b91ed; --theme-banner-end:#9c1b9170;
+  --theme-banner-dark:#4e1049; --theme-banner-dark-mid:#4e1049ed; --theme-banner-dark-end:#4e104970;
+  --theme-banner-alt:#ad309f; --theme-banner-alt-mid:#ad309fed; --theme-banner-alt-end:#ad309f70;
 }
 body{background:#fff}
 .utility-inner{gap:12px}
@@ -407,7 +408,7 @@ body{background:#fff}
 .theme-switch button[data-theme-choice="red"]{--swatch:#d93c2c}
 .theme-switch button[data-theme-choice="purple"]{--swatch:#7440b5}
 .theme-switch button[data-theme-choice="gold"]{--swatch:#ffc400}
-.theme-switch button[data-theme-choice="orange"]{--swatch:#ff7900}
+.theme-switch button[data-theme-choice="orange"]{--swatch:#b91aad}
 .theme-switch button:hover{background:var(--theme-tint)}
 .theme-switch button:focus-visible{outline:2px solid var(--theme-highlight);outline-offset:2px}
 .theme-switch--compact{display:none;margin:0}
@@ -428,7 +429,7 @@ body{background:#fff}
 :root:not([data-theme="red"]):not([data-theme="purple"]):not([data-theme="gold"]):not([data-theme="orange"]) .brand-logo{filter:url(#rolloni-mint-logo)}
 :root[data-theme="purple"] .brand-logo,:root[data-theme="purple"] .seo-brand img{filter:url(#rolloni-purple-logo)}
 :root[data-theme="gold"] .brand-logo,:root[data-theme="gold"] .seo-brand img{filter:url(#rolloni-gold-logo)}
-:root[data-theme="orange"] .brand-logo,:root[data-theme="orange"] .seo-brand img{filter:url(#rolloni-orange-logo)}
+:root[data-theme="orange"] .brand-logo,:root[data-theme="orange"] .seo-brand img{filter:url(#rolloni-fuchsia-logo)}
 
 /* Red branding: neutral control surfaces, mint basket interaction. */
 :root[data-theme="red"] {
@@ -789,13 +790,8 @@ body{background:#fff}
 :root[data-theme="gold"] .theme-switch button[data-theme-choice="gold"][aria-pressed="true"]{border-color:#a57700;box-shadow:0 0 0 1px #a57700}
 :root[data-theme="gold"] :is(button,a):focus-visible{outline-color:#a57700}
 
-/* Bright orange uses dark foregrounds on light surfaces and saturated controls. */
-:root[data-theme="orange"] :is(.mode-btn[aria-pressed="true"],.categories a.active,.compact-categories a.active,.filter-toggle.filter-active,.filter-active,.full,.detail-add,.add,.product .add:hover,.header-actions .cart-button .action-icon,.mark,.points-card,.extra-card:has(input:checked) .extra-check,.category-scroll:not(:disabled):hover,.back-to-top:hover,.fulfillment-dialog-switch button[aria-pressed="true"],.fulfillment-confirm,.seo-button,.seo-card .seo-card-add:hover,.seo-header .seo-cart-link:hover){color:var(--theme-ink)}
-:root[data-theme="orange"] .seo-button:hover{background:var(--theme-hover);color:var(--theme-ink)}
-:root[data-theme="orange"] :is(.product-tag,.product .add,.pin,.mode button.selected,.favorite.selected,.product-title:hover,.detail-tabs button[aria-selected="true"],.rail-arrow:hover:not(:disabled),.extra-check,.extra-select-hint,.extra-stepper button,.detail-title-action:hover,.language-options button span:last-child:not(:nth-child(2)),.category-scroll,.back-to-top,.fulfillment-pickup-card svg){color:var(--theme-ink)}
-:root[data-theme="orange"] .theme-switch button[data-theme-choice="orange"]::before{color:#401d00}
-:root[data-theme="orange"] .theme-switch button[data-theme-choice="orange"][aria-pressed="true"]{border-color:#a74300;box-shadow:0 0 0 1px #a74300}
-:root[data-theme="orange"] :is(button,a):focus-visible{outline-color:#a74300}
+/* Fuchsia keeps white text on filled controls. */
+:root[data-theme="orange"] .seo-button:hover{background:var(--theme-hover);color:#fff}
 
 @media(max-width:420px){.compact-header .theme-switch--compact{gap:0;padding:2px}.compact-header .theme-switch button{width:19px;height:19px;padding:2px}.compact-header .theme-switch button::before{width:14px;height:14px;font-size:10px}}
 @media(max-width:360px){.utility-inner .theme-switch{gap:0;padding:1px}.utility-inner .theme-switch button{width:18px;height:18px;padding:2px}.utility-inner .theme-switch button::before{width:13px;height:13px;font-size:10px}.compact-header .top .brand .brand-logo{max-width:83px}}
