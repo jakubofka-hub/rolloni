@@ -7,6 +7,10 @@
  applyTheme();window.addEventListener('storage',e=>{if(e.key==='rolloni-theme'||e.key===null)applyTheme()});window.addEventListener('pageshow',applyTheme);
  const b=document.body,kind=b.dataset.seoKind,id=b.dataset.seoId;
  const root=new URL('.',document.currentScript?.src||document.querySelector('script[src*="seo-page-live.js"]').src);
+ // Older published HTML may still contain the original placeholder glyph.
+ for(const node of document.querySelectorAll('.bag-icon,.seo-cart-link span[aria-hidden="true"]'))if(node.textContent.trim()==='▱')node.outerHTML='<svg class="bag-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14l2 13H3L5 8Z"/><path d="M9 10V6a3 3 0 0 1 6 0v4"/></svg>';
+ const themeSheet=[...document.querySelectorAll('link[rel="stylesheet"]')].find(x=>new URL(x.href).pathname.endsWith('/style.css'));
+ if(themeSheet&&themeSheet.href!==new URL('style.css?v=31',root).href)themeSheet.href=new URL('style.css?v=31',root).href;
  const key='atelier-cart',readCart=()=>{try{const x=JSON.parse(localStorage.getItem(key)||'{}');return x&&typeof x==='object'&&!Array.isArray(x)?x:{}}catch{return {}}};
  const count=()=>{const n=Object.values(readCart()).reduce((a,v)=>a+(Number.isInteger(v)&&v>0?v:0),0);document.querySelectorAll('[data-seo-cart-count]').forEach(x=>x.textContent=n)};
  count();window.addEventListener('storage',e=>{if(e.key===key||e.key===null)count()});window.addEventListener('pageshow',count);
@@ -15,7 +19,7 @@
  if(!window.RolloniI18n){
   const loadScript=name=>new Promise((resolve,reject)=>{const script=document.createElement('script');script.src=new URL(name,root).href;script.onload=resolve;script.onerror=reject;document.head.append(script)});
   try{await loadScript('i18n-dictionary.js?v=5');await loadScript('i18n.js?v=3');
-    const css=document.createElement('link');css.rel='stylesheet';css.href=new URL('style.css?v=31',root).href;document.head.insertBefore(css,document.querySelector('link[href*="seo-pages.css"]'));
+    if(!themeSheet){const css=document.createElement('link');css.rel='stylesheet';css.href=new URL('style.css?v=31',root).href;document.head.insertBefore(css,document.querySelector('link[href*="seo-pages.css"]'));}
   }catch(err){console.warn('Language resources unavailable:',err.message)}
  }
  window.RolloniI18n?.setCatalog(r.content.settings.localeTranslations);
