@@ -621,3 +621,29 @@ body{background:#fff}
 /* Do not draw the global theme-colored focus ring on the product close button. */
 #detailClose:focus{outline:none}
 #detailClose:focus-visible{outline:none;background:#d7dcdd;font-weight:700}
+
+/* Add-on cards: readable, centered labels and consistent control alignment. */
+.extra-card{padding:6px;gap:6px}
+.extra-card .extra-select{align-items:center;text-align:center;gap:4px;width:100%}
+.extra-card .extra-image{align-self:stretch}
+.extra-card .extra-name{width:100%;font-size:14px;font-weight:700;line-height:1.2;min-height:2.4em;display:grid;place-items:center;overflow-wrap:anywhere}
+.extra-card .extra-portion{width:100%;font-size:12px;line-height:1.3;min-height:1.3em;overflow-wrap:anywhere}
+.extra-card .extra-price{font-size:14px;font-weight:750;line-height:1.25;margin-top:auto;padding-top:2px}
+.extra-card .extra-controls-slot{width:100%;min-height:30px;margin-top:1px}
+.extra-card .extra-select-hint{width:28px;height:28px;font-size:20px}
+.extra-card .extra-stepper button{height:28px;font-size:20px}
+.extra-card .extra-count{font-size:13px;font-weight:750}
+@media(min-width:721px) and (max-width:920px){
+ .extra-card{padding:4px;gap:4px}
+ .extra-card .extra-name{font-size:12px}
+ .extra-card .extra-portion{font-size:11px}
+ .extra-card .extra-price{font-size:13px}
+ .extra-card .extra-stepper button{font-size:17px}
+}
+@media(max-width:720px){
+ .extra-card{padding:5px}
+ .extra-card .extra-select-hint{width:30px;height:30px}
+ .extra-card .extra-stepper button{height:30px}
+ .extra-card .extra-name{font-size:13px}
+ .extra-card .extra-price{font-size:14px}
+}
