@@ -31,7 +31,7 @@
     const bitmap=await createImageBitmap(file);
     try{
       if(bitmap.width*bitmap.height>40000000)throw Error('Фотография слишком большая по разрешению.');
-      let max=kind==='banner'?1700:kind==='logo'?1400:1200,blob;
+      let max=kind==='banner'?1700:kind==='logo'?1400:kind==='allergen'?256:1200,blob;
       for(let attempt=0;attempt<5;attempt++){
         const ratio=Math.min(1,max/Math.max(bitmap.width,bitmap.height)),canvas=document.createElement('canvas');
         canvas.width=Math.max(1,Math.round(bitmap.width*ratio));canvas.height=Math.max(1,Math.round(bitmap.height*ratio));

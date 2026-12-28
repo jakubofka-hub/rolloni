@@ -35,7 +35,7 @@ function bindImage(container,name='image'){
  let busy=false;
  function setImage(value){hidden.value=value;url.value=C.filePath(value);block.querySelector('.image-preview').innerHTML=thumb(value);status.textContent=M.url(value)?'Подготовлено к публикации':'';pick.querySelector('strong').textContent=value?'Заменить фото':'Загрузить фото'}
  async function select(file){if(!file||busy||!unlocked)return;busy=true;upload.disabled=true;pick.disabled=true;clear.disabled=true;status.textContent='Подготавливаем фото…';
-   try{const x=await M.prepare(file,name==='logo'?'logo':tab==='banners'?'banner':'product');if(!block.isConnected||!unlocked)return;setImage(x.path);status.textContent='WebP · '+Math.ceil(x.size/1024)+' КБ · готово к публикации';notify('Фото подготовлено. Сохраните изменения.')}
+   try{const x=await M.prepare(file,name==='logo'?'logo':tab==='allergens'?'allergen':tab==='banners'?'banner':'product');if(!block.isConnected||!unlocked)return;setImage(x.path);status.textContent='WebP · '+Math.ceil(x.size/1024)+' КБ · готово к публикации';notify('Фото подготовлено. Сохраните изменения.')}
    catch(err){if(block.isConnected){status.textContent=err.message;notify(err.message,true)}}
    finally{busy=false;upload.disabled=false;pick.disabled=false;clear.disabled=false;upload.value=''}
  }
@@ -52,7 +52,7 @@ const ingredientNames=(value)=>C.splitList(value);
 function registryRows(kind){
  const rows=C.catalog(content,kind),list=rows.map((entry,i)=>{
    const used=content.products.filter(p=>ingredientNames(p[kind]).some(n=>C.nameKey(n)===C.nameKey(entry.name))).length;
-   return '<tr data-registry-name="'+e(entry.name.toLowerCase())+'"><td><div class="item-cell">'+(kind==='ingredients'&&C.resolveImage(content.settings,'ingredient',entry.image)?thumb(C.resolveImage(content.settings,'ingredient',entry.image)):'')+'<b>'+e(entry.name)+'</b></div></td><td>'+used+'</td><td><div class="row-actions">'+btn('registry-edit','Изменить',String(i))+btn('registry-delete','Удалить',String(i),'danger')+'</div></td></tr>';
+   return '<tr data-registry-name="'+e(entry.name.toLowerCase())+'"><td><div class="item-cell">'+(kind==='allergens'?thumb(entry.image):(C.resolveImage(content.settings,'ingredient',entry.image)?thumb(C.resolveImage(content.settings,'ingredient',entry.image)):''))+'<b>'+e(entry.name)+'</b></div></td><td>'+used+'</td><td><div class="row-actions">'+btn('registry-edit','Изменить',String(i))+btn('registry-delete','Удалить',String(i),'danger')+'</div></td></tr>';
  }).join('');
  panel.innerHTML='<div class="surface"><div class="toolbar"><input class="search" id="registrySearch" placeholder="Поиск…" aria-label="Поиск по справочнику"><button class="button primary" data-action="registry-add">+ Добавить '+(kind==='ingredients'?'составляющую':'аллерген')+'</button></div><div class="table-wrap"><table><thead><tr><th>Название на польском</th><th>Товаров</th><th></th></tr></thead><tbody>'+list+'</tbody></table></div>'+(rows.length?'':'<p class="empty">Справочник пуст.</p>')+'</div>';
  $('#registrySearch').oninput=ev=>{const q=C.nameKey(ev.target.value);panel.querySelectorAll('[data-registry-name]').forEach(row=>row.hidden=!C.nameKey(row.dataset.registryName).includes(q))};
@@ -86,7 +86,7 @@ function openRegistry(kind,index){
  const rows=C.catalog(content,kind),item=index===null?{name:'',image:''}:rows[index];if(!item)return;
  edit={tab:kind,registry:true,index,item:structuredClone(item),isNew:index===null};
  $('#modalHeading').textContent=(index===null?'Добавить ':'Редактировать ')+(kind==='ingredients'?'составляющую':'аллерген');
- $('#formError').textContent='';fields.innerHTML='<div class="fields">'+field('name','Название на польском',item.name,{required:true,full:true,max:160})+(kind==='ingredients'?imageEditor(item.image):'')+'</div>';bindImage(fields);dialog.showModal();
+ $('#formError').textContent='';fields.innerHTML='<div class="fields">'+field('name','Название на польском',item.name,{required:true,full:true,max:160})+imageEditor(item.image,'image',kind==='allergens'?'Иконка аллергена':'Изображение')+'</div>';bindImage(fields);dialog.showModal();
 }
 function saveRegistry(){
  const kind=edit.tab,rows=structuredClone(C.catalog(content,kind)),fd=new FormData(form),name=String(fd.get('name')||'').trim();

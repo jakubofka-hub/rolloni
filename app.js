@@ -168,7 +168,10 @@ function renderDetailSections(p){
  const entries=[['Kalorie',energy],['Białko',m.protein||'—'],['Tłuszcz',m.fat||'—'],['Węglowodany',m.carbs||'—']];
  document.getElementById('detailNutrition').innerHTML=(basis?'<p class="nutrition-head">Na 100 '+esc(basis[1])+' produktu</p>':'')+'<dl class="nutrition-tiles">'+entries.map(([label,value])=>'<div><dt>'+esc(label)+'</dt><dd>'+esc(value)+'</dd></div>').join('')+'</dl>';
  document.getElementById('detailAllergensTitle').textContent=allergens.length&&!m.verified?'Możliwe alergeny':'Alergeny';
- document.getElementById('detailAllergens').innerHTML=allergens.length?'<div class="allergen-list">'+allergens.map(name=>'<span class="allergen-chip">'+esc(name)+'</span>').join('')+'</div>':'<p class="detail-missing">Brak danych o alergenach.</p>';
+ const allergenCatalog=new Map(contentStore.catalog(cms,'allergens').map(x=>[contentStore.nameKey(x.name),x.image]));
+ const allergenBlock=document.getElementById('detailAllergens');
+ allergenBlock.innerHTML=allergens.length?'<div class="allergen-list">'+allergens.map(name=>{const src=allergenCatalog.get(contentStore.nameKey(name));return '<span class="allergen-chip">'+(src?'<img class="allergen-icon" src="'+esc(imageSource(src))+'" alt="" width="20" height="20">':'')+'<span>'+esc(name)+'</span></span>'}).join('')+'</div>':'<p class="detail-missing">Brak danych o alergenach.</p>';
+ allergenBlock.querySelectorAll('.allergen-icon').forEach(img=>{const hide=()=>{img.hidden=true};img.addEventListener('error',hide,{once:true});if(img.complete&&!img.naturalWidth)hide()});
 }
 function refreshDetailQty(){const p=items.get(detailKey);document.getElementById('detailQty').textContent=detailCount;document.getElementById('detailMinus').disabled=detailCount<=1;document.getElementById('detailPlus').disabled=detailCount>=99;document.getElementById('detailTotal').textContent=money(p[3]*detailCount+extraCost())}
 function openProduct(key,trigger,keyboard=false){
