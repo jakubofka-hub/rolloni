@@ -105,6 +105,16 @@ window.RolloniDictionary={
     "uk": "Новинка",
     "ru": "Новинка"
   },
+  "Ulubione dania": {
+    "en": "Favorite dishes",
+    "uk": "Улюблені страви",
+    "ru": "Любимые блюда"
+  },
+  "Nie masz jeszcze ulubionych dań.": {
+    "en": "You have no favorite dishes yet.",
+    "uk": "У вас ще немає улюблених страв.",
+    "ru": "У вас пока нет любимых блюд."
+  },
   "Ulubione": {
     "en": "Favourites",
     "uk": "Обране",

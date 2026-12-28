@@ -29,9 +29,6 @@ document.querySelector('meta[name=description]').content=s.seoDescription;
 document.querySelector('.header-phone span').textContent=s.phone;
 document.querySelector('.header-phone small').textContent=s.phoneNote;
 document.querySelector('.header-phone').title=s.phoneNote;
-document.querySelector('.restaurant-address strong').textContent=s.address;
-document.querySelector('.restaurant-address small').textContent=s.city;
-document.querySelector('.restaurant-address').setAttribute('aria-label',s.address+' '+s.city);
 document.querySelector('.footer-inner p').textContent=s.footer;
 if(preview){const notice=document.createElement('a');notice.href='admin/';notice.className='cms-preview-notice';notice.textContent='PODGLĄD • Черновик виден только в этом браузере — вернуться в админку';document.body.prepend(notice)}
 document.querySelector('.quick-links').innerHTML=visibleCategories.filter(c=>c.quick).map(c=>{const src=contentStore.resolveImage(s,'category',c.image);return '<button data-go="'+esc(c.id)+'" class="quick-link"><span class="photo '+(src?'category-photo':'photo-missing')+'"'+bgStyle(src)+' aria-hidden="true"></span><span>'+esc(c.quickName||c.name)+'</span></button>'}).join('');
@@ -63,7 +60,9 @@ setupCategoryNavigation(quickLinks,()=>{
 });
 const updateCategoryArrows=[setupCategoryNavigation(categories),setupCategoryNavigation(compactCategories)];
 backToTop.addEventListener('click',e=>{if(e.detail===0)document.querySelector('.top .brand')?.focus({preventScroll:true});window.scrollTo({top:0,behavior:reducedNavigationMotion.matches?'instant':'smooth'})});
-let favorites=[];try{const saved=JSON.parse(localStorage.getItem((preview?'rolloni-preview-favorites':'atelier-favorites'))||'[]');if(Array.isArray(saved))favorites=saved.filter(k=>items.has(k))}catch{}
+const favoritesKey=preview?'rolloni-preview-favorites':'atelier-favorites';
+function readFavorites(){try{const saved=JSON.parse(localStorage.getItem(favoritesKey)||'[]');return Array.isArray(saved)?[...new Set(saved.filter(k=>items.has(k)))]:[]}catch{return []}}
+let favorites=readFavorites();
 function productImage(p){return contentStore.resolveImage(cms.settings,p[6].category==='extras'?'addon':'product',p[6].image)}
 function productPhotoClass(key,p){return productImage(p)?'photo cutout cms-image'+(p[6].image?'':' default-photo'):'photo photo-missing'}
 function photoMarkup(key,p,label=false){return '<div class="'+productPhotoClass(key,p)+'"'+(label?' role="img" aria-label="'+esc(p[0])+'"':'')+bgStyle(productImage(p))+'></div>'}
@@ -82,12 +81,12 @@ window.addEventListener('resize',()=>{if(!drawer.hidden)syncDrawerMode()});
 function renderCart(){title.textContent='Koszyk';let total=0;let html='';for(const [key,n] of Object.entries(cart)){const p=items.get(key);total+=p[3]*n;html+=`<div class="cart-line">${photoMarkup(key,p)}<div><h3>${esc(p[0])}</h3><div class="cart-details"><div class="quantity"><button aria-label="Zmniejsz ilość" data-qty="${key}" data-delta="-1">−</button><span>${n}</span><button aria-label="Zwiększ ilość" data-qty="${key}" data-delta="1">+</button></div><b>${money(p[3]*n)}</b></div></div></div>`}const q=currentDeliveryQuote();body.innerHTML=html?`<div class="checkout-fulfillment"><div><b>${checkoutMode==='delivery'?'Dostawa':'Odbiór osobisty'}</b><br><span>${esc(fulfillmentSummary())}</span></div><button type="button" data-open-fulfillment>Zmień</button></div>`+html+`<div class="checkout-zone-summary">${esc(quoteSummary(q))}${quoteMessage(q)?'<p class="muted">'+esc(quoteMessage(q))+'</p>':''}</div><div class="total"><span>Dostawa</span><span>${q.fee==null?'—':money(q.fee)}</span></div><div class="total"><span>Razem</span><span>${q.fee==null?money(total)+' + dostawa':money(total+q.fee)}</span></div><button class="full" id="checkout">Przejdź do zamówienia</button><p class="muted">Prototyp: nie wysyła zamówień ani nie pobiera płatności.</p>`:'<p>Twój koszyk jest pusty.</p><button class="full" id="continue">Wróć do menu</button>'}
 let toastTimer;function toast(message){const all=[document.getElementById('toast'),document.getElementById('searchDialog')?.open?document.getElementById('searchToast'):null].filter(Boolean);for(const t of all){t.textContent=message;t.classList.add('visible')}clearTimeout(toastTimer);toastTimer=setTimeout(()=>all.forEach(t=>t.classList.remove('visible')),1600)}
 function activate(id){for(const nav of [categories,compactCategories]){nav.querySelectorAll('a').forEach(a=>{const active=a.dataset.cat===id;a.classList.toggle('active',active);if(active)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current')})}const selected=compactCategories.querySelector('.active');if(selected&&document.body.classList.contains('compact-header')){const r=selected.getBoundingClientRect(),n=compactCategories.getBoundingClientRect();if(r.left<n.left)compactCategories.scrollLeft-=n.left-r.left+8;else if(r.right>n.right)compactCategories.scrollLeft+=r.right-n.right+8}}
-function go(id){resetSearch();if(drawerType!=='cart'||narrowDrawer())closeDrawer();activate(id);document.getElementById(id)?.scrollIntoView({behavior:'smooth'})}
+function go(id){if(isFavoritesPage())navigateFavorites(false,{scroll:false});if(drawerType!=='cart'||narrowDrawer())closeDrawer();activate(id);document.getElementById(id)?.scrollIntoView({behavior:'smooth'})}
 document.addEventListener('click',e=>{const b=e.target.closest('button,a[data-cat]');if(!b)return;if(b.dataset.cat){if(modified(e))return;e.preventDefault();go(b.dataset.cat);return}if(b.dataset.page){pages[b.dataset.page]+=Number(b.dataset.direction);renderSection(b.dataset.page)}if(b.dataset.favorite)toggleFavorite(b.dataset.favorite);if(b.dataset.add&&items.has(b.dataset.add)&&!unavailable(items.get(b.dataset.add))){cart[b.dataset.add]=(cart[b.dataset.add]||0)+1;updateCart();toast('Dodano do koszyka')}if(b.dataset.qty){cart[b.dataset.qty]+=Number(b.dataset.delta);updateCart()}if(b.dataset.go)go(b.dataset.go);if(b.id==='cartBtn')openDrawer('cart');if(b.id==='accountBtn')openDrawer('account');if(b.id==='menuBtn')openDrawer('menu');if(['closeDrawer','continue'].includes(b.id))closeDrawer();if(b.id==='checkout')renderCheckout();if(b.id==='backCart'){drawerType='cart';renderCart()}});overlay.addEventListener('click',closeDrawer);document.addEventListener('keydown',e=>{if(document.getElementById('productDialog').open||document.getElementById('fulfillmentDialog')?.open)return;if(e.key==='Escape'&&!drawer.hidden)closeDrawer();if(e.key==='Tab'&&!drawer.hidden&&narrowDrawer()){const fs=[...drawer.querySelectorAll('button:not(:disabled),a,input,select,textarea')].filter(el=>el.getClientRects().length);if(e.shiftKey&&document.activeElement===fs[0]){e.preventDefault();fs.at(-1)?.focus()}else if(!e.shiftKey&&document.activeElement===fs.at(-1)){e.preventDefault();fs[0]?.focus()}}});
 let scheduled=false;
 const originalCatbar=document.querySelector('.catbar'),header=document.querySelector('.sticky');
 function refreshHeader(){
- const style=getComputedStyle(header),normalHeight=parseFloat(style.getPropertyValue('--utility-height'))+parseFloat(style.getPropertyValue('--normal-main-height')),compact=originalCatbar.getBoundingClientRect().top<=normalHeight+1;
+ const style=getComputedStyle(header),normalHeight=parseFloat(style.getPropertyValue('--utility-height'))+parseFloat(style.getPropertyValue('--normal-main-height')),compact=!isFavoritesPage()&&originalCatbar.getBoundingClientRect().top<=normalHeight+1;
  const wasCompact=document.body.classList.contains('compact-header');
  document.body.classList.toggle('compact-header',compact);const h=header.getBoundingClientRect().height;
  compactCategoryRail.inert=!compact;compactCategoryRail.setAttribute('aria-hidden',String(!compact));
@@ -98,7 +97,7 @@ function refreshHeader(){
  if(Number.isFinite(compactHeight))document.documentElement.style.setProperty('--sticky-height',compactHeight+'px');
  backToTop.style.setProperty('--back-to-top-offset',Math.round(h+20)+'px');
  backToTop.hidden=window.scrollY<240;updateCategoryArrows.forEach(update=>update());
- if(sections.hidden)return;
+ if(isFavoritesPage()||sections.hidden)return;
  let active='';for(const [id] of data){if(document.getElementById(id).getBoundingClientRect().top<=h+44)active=id}activate(active);
 }
 function scheduleHeader(){if(scheduled)return;scheduled=true;requestAnimationFrame(()=>{scheduled=false;refreshHeader()})}
@@ -170,9 +169,8 @@ function toggleFavorite(key){
  if(!items.has(key))return;
  const active=!favorites.includes(key);
  favorites=active?[...favorites,key]:favorites.filter(x=>x!==key);
- try{localStorage.setItem((preview?'rolloni-preview-favorites':'atelier-favorites'),JSON.stringify(favorites))}catch{}
- document.querySelectorAll('[data-favorite]').forEach(b=>{if(b.dataset.favorite===key)paintFavorite(b,active)});
- if(detailKey===key&&productDialog.open)paintFavorite(document.getElementById('detailFavorite'),active);if(searchMode==='favorites')renderSearch();
+ try{localStorage.setItem(favoritesKey,JSON.stringify(favorites))}catch{}
+ syncFavoriteUI();
 }
 function paintFavorite(b,active){b.classList.toggle('selected',active);b.setAttribute('aria-pressed',String(active));b.textContent=active?'♥':'♡'}
 // Generic ingredient photographs are matched only to ingredients with known names.
@@ -229,17 +227,17 @@ sections.addEventListener('click',handleProductClick);
 document.getElementById('detailShare').addEventListener('click',async e=>{const url=e.currentTarget.dataset.url;if(!url)return;try{if(navigator.share){await navigator.share({title:items.get(detailKey)?.[0]||'ROLLONI',url});return}await navigator.clipboard.writeText(url);toast('Skopiowano link')}catch(err){if(err.name!=='AbortError')window.prompt(tr('Skopiuj link'),url)}});
 document.getElementById('detailClose').addEventListener('click',()=>productDialog.close());
 productDialog.addEventListener('click',e=>{if(e.target===productDialog){const r=productDialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)productDialog.close()}});
-productDialog.addEventListener('close',()=>{document.body.style.overflow=previousOverflow;detailReturn?.focus({preventScroll:true});if(!detailKeyboard&&document.activeElement===detailReturn)detailReturn.blur();if(!preview){const u=new URL(location.href);u.searchParams.delete('product');history.replaceState(null,'',u)}detailKey=null});
+productDialog.addEventListener('close',()=>{document.body.style.overflow=previousOverflow;if(detailReturn?.isConnected)detailReturn.focus({preventScroll:true});else if(isFavoritesPage())document.getElementById('favoritesTitle').focus({preventScroll:true});if(!detailKeyboard&&document.activeElement===detailReturn)detailReturn.blur();if(!preview){const u=new URL(location.href);u.searchParams.delete('product');history.replaceState(null,'',u)}detailKey=null});
 document.getElementById('detailMinus').addEventListener('click',()=>{if(detailCount>1){detailCount--;refreshDetailQty()}});
 document.getElementById('detailPlus').addEventListener('click',()=>{if(detailCount<99){detailCount++;refreshDetailQty()}});
 document.getElementById('detailFavorite').addEventListener('click',()=>toggleFavorite(detailKey));
 document.getElementById('detailAdd').addEventListener('click',()=>{if(!detailKey||unavailable(items.get(detailKey)))return;cart[detailKey]=(cart[detailKey]||0)+detailCount;for(const [id,count] of detailExtraQuantities){if(count>0&&items.has(id)&&!unavailable(items.get(id)))cart[id]=(cart[id]||0)+count}updateCart();productDialog.close();toast('Dodano do koszyka')});
 
 /* Original ordering workflow, operating locally as an explicitly labelled demo. */
-const searchTrigger=document.getElementById('catalogSearch'),searchResults=document.getElementById('searchResults');
+const searchTrigger=document.getElementById('catalogSearch');
 const searchDialog=document.getElementById('searchDialog'),searchInput=document.getElementById('searchQuery'),searchDialogResults=document.getElementById('searchDialogResults'),searchDialogEmpty=document.getElementById('searchDialogEmpty'),searchDialogMessage=document.getElementById('searchDialogMessage'),searchDialogScroll=document.getElementById('searchDialogScroll'),searchClear=document.getElementById('searchClear');
 let searchReturn=null,searchPreviousOverflow='';
-let searchMode='all',infoType='about',demoOrder=null,checkoutMode='delivery';
+let infoType='about',demoOrder=null,checkoutMode='delivery';
 const fulfillmentModeKey=preview?'rolloni-preview-fulfillment':'rolloni-fulfillment';
 try{if(localStorage.getItem(fulfillmentModeKey)==='pickup')checkoutMode='pickup'}catch{}
 const fulfillment=RolloniFulfillment.create({settings:s,preview,onChange:mode=>{setFulfillment(mode);if(drawerType==='cart')renderCart();if(drawerType==='checkout')updateCheckoutFulfillment()}});
@@ -247,18 +245,52 @@ function currentDeliveryQuote(){return RolloniContent.deliveryQuote(s,fulfillmen
 function quoteMessage(q){if(q.status==='unconfigured')return 'Strefy dostawy nie są jeszcze skonfigurowane (cena testowa).';if(q.status==='point')return 'Wybierz adres z wyników lub punkt na mapie.';if(q.status==='outside')return 'Adres poza strefą dostawy. Wybierz odbiór osobisty.';if(q.status==='minimum')return 'Do minimalnej kwoty zamówienia brakuje '+money(q.missing)+'.';return ''}
 function quoteSummary(q){return q.zone?[q.zone.name,q.zone.minMinutes+'–'+q.zone.maxMinutes+' min',q.zone.freeFrom!=null?'Bezpłatna dostawa od '+money(q.zone.freeFrom):''].filter(Boolean).join(' · '):''}
 function fulfillmentSummary(){const d=checkoutMode==='delivery'?fulfillment.displayAddress(fulfillment.delivery()):fulfillment.pickup()?.address;return d||(checkoutMode==='delivery'?'Wybierz adres dostawy':'Wybierz punkt odbioru')}
-function setFulfillment(mode){checkoutMode=mode==='pickup'?'pickup':'delivery';document.querySelectorAll('.mode-btn').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mode===checkoutMode)));const a=document.querySelector('.restaurant-address');a.querySelector('strong').textContent=fulfillmentSummary();a.querySelector('small').textContent=checkoutMode==='delivery'?'Dostawa':(fulfillment.pickup()?.city||'Odbiór osobisty');a.setAttribute('aria-label',fulfillmentSummary());try{localStorage.setItem(fulfillmentModeKey,checkoutMode)}catch{}}
+function setFulfillment(mode){checkoutMode=mode==='pickup'?'pickup':'delivery';document.querySelectorAll('.mode-btn').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mode===checkoutMode)));try{localStorage.setItem(fulfillmentModeKey,checkoutMode)}catch{}}
 document.querySelectorAll('.mode-btn').forEach(b=>b.addEventListener('click',()=>fulfillment.open(b.dataset.mode)));
 document.addEventListener('click',e=>{if(e.target.closest('[data-open-fulfillment]'))fulfillment.open(checkoutMode)});setFulfillment(checkoutMode);
-function resetSearch(){searchMode='all';renderSearch()}
 function normalizeText(x){return String(x??'').toLocaleLowerCase('pl').normalize('NFD').replace(/\p{Diacritic}/gu,'').replace(/ł/g,'l')}
-function renderSearch(){
- const filter=searchMode==='favorites';
- sections.hidden=filter;searchResults.hidden=!filter;document.querySelector('#favoritesBtn').classList.toggle('filter-active',filter);
- if(!filter)return;
- const results=[...items].filter(([key])=>favorites.includes(key)).map(([,p])=>p);
- searchResults.innerHTML='<h2 class="results-heading">Ulubione <small>'+results.length+'</small></h2>'+ (results.length?'<div class="cards search-grid">'+results.map(renderProductCard).join('')+'</div>':'<div class="empty-state">Nie znaleziono dań. Spróbuj innego hasła lub wróć do menu.</div>');
+const favoritesPage=document.getElementById('favoritesPage'),catalogPage=document.getElementById('catalogPage'),favoritesGrid=document.getElementById('favoritesGrid'),favoritesEmpty=document.getElementById('favoritesEmpty'),headerFavorites=document.getElementById('headerFavorites');
+const defaultTitle=document.title,robotsMeta=document.querySelector('meta[name=robots]'),defaultRobots=robotsMeta?.content;
+let catalogScroll=0,displayedFavorites=false;
+function isFavoritesPage(){return document.documentElement.dataset.view==='favorites'}
+function favoritesURL(active){const u=new URL(location.href);u.searchParams.delete('product');u.searchParams.delete('cart');if(active)u.searchParams.set('favorites','1');else u.searchParams.delete('favorites');u.hash='';return u}
+headerFavorites.href=favoritesURL(true).href;
+function renderFavorites(){
+ const results=favorites.map(key=>items.get(key)).filter(Boolean);
+ const current=document.activeElement,wasInGrid=favoritesGrid.contains(current),focusedKey=current?.dataset?.favorite;
+ favoritesEmpty.hidden=results.length>0;
+ favoritesGrid.hidden=results.length===0;
+ favoritesGrid.innerHTML=results.map(renderProductCard).join('');
+ if(wasInGrid){const next=[...favoritesGrid.querySelectorAll('[data-favorite]')].find(x=>x.dataset.favorite===focusedKey)||favoritesGrid.querySelector('[data-favorite]')||document.getElementById('favoritesBrowse');next?.focus({preventScroll:true})}
 }
+function syncFavoriteUI(){
+ document.querySelectorAll('[data-favorite]').forEach(b=>paintFavorite(b,favorites.includes(b.dataset.favorite)));
+ headerFavorites.classList.toggle('has-favorites',favorites.length>0);
+ if(detailKey&&productDialog.open)paintFavorite(document.getElementById('detailFavorite'),favorites.includes(detailKey));
+ if(isFavoritesPage())renderFavorites();
+}
+function showFavoriteRoute(active,{scroll=true,focus=false}={}){
+ if(active&&!displayedFavorites)catalogScroll=window.scrollY;
+ const changed=active!==displayedFavorites;
+ if(active)document.documentElement.dataset.view='favorites';else delete document.documentElement.dataset.view;
+ displayedFavorites=active;catalogPage.hidden=active;favoritesPage.hidden=!active;
+ if(active){headerFavorites.setAttribute('aria-current','page');document.title=tr('Ulubione dania')+' | '+s.brand;robotsMeta?.setAttribute('content','noindex,nofollow');renderFavorites()}
+ else{headerFavorites.removeAttribute('aria-current');document.title=defaultTitle;if(robotsMeta&&defaultRobots!=null)robotsMeta.content=defaultRobots}
+ if(changed&&scroll)window.scrollTo({top:active?0:catalogScroll,behavior:'instant'});
+ refreshHeader();
+ if(active&&focus)document.getElementById('favoritesTitle').focus({preventScroll:true});
+}
+function navigateFavorites(active,options={}){
+ if(active!==isFavoritesPage()){history.pushState(null,'',favoritesURL(active));showFavoriteRoute(active,options)}
+ else if(active&&options.focus)document.getElementById('favoritesTitle').focus({preventScroll:true});
+}
+headerFavorites.addEventListener('click',e=>{if(modified(e))return;e.preventDefault();if(!drawer.hidden)closeDrawer();navigateFavorites(true,{focus:true})});
+document.getElementById('favoritesBack').addEventListener('click',()=>navigateFavorites(false));
+document.getElementById('favoritesBrowse').addEventListener('click',()=>navigateFavorites(false));
+favoritesGrid.addEventListener('click',handleProductClick);
+window.addEventListener('popstate',()=>{const active=new URLSearchParams(location.search).get('favorites')==='1';if(active!==displayedFavorites){if(productDialog.open)productDialog.close();showFavoriteRoute(active)}});
+syncFavoriteUI();
+showFavoriteRoute(new URLSearchParams(location.search).get('favorites')==='1',{scroll:false});
 const searchIndex=[...items.values()].map(p=>{
  const cat=cms.categories.find(c=>c.id===p[6].category);
  const values=[p[0],p[2],p[6].ingredients,cat?.name,cat?.quickName].filter(Boolean);
@@ -293,11 +325,8 @@ searchClear.addEventListener('click',()=>{searchInput.value='';renderDialogSearc
 document.getElementById('searchBack').addEventListener('click',closeSearch);
 document.getElementById('searchClose').addEventListener('click',closeSearch);
 searchDialogResults.addEventListener('click',handleProductClick);
-searchResults.addEventListener('click',handleProductClick);
 document.querySelector('#searchBtn').addEventListener('click',e=>openSearch(e.currentTarget));
 searchTrigger.addEventListener('click',e=>openSearch(e.currentTarget));
-document.querySelector('#favoritesBtn').addEventListener('click',()=>{searchMode=searchMode==='favorites'?'all':'favorites';renderSearch()});
-document.querySelector('#allProducts').addEventListener('click',resetSearch);
 
 document.addEventListener('click',e=>{if(e.target.closest('[data-points]'))openDrawer('points');const b=e.target.closest('[data-info]');if(b){infoType=b.dataset.info;openDrawer('info')}});
 function detailExtraOptions(){
@@ -348,18 +377,18 @@ function renderCheckout(){
  const form=document.querySelector('#orderForm');updateCheckoutFulfillment();
  form.addEventListener('submit',e=>{e.preventDefault();if(checkoutMode==='delivery'?!fulfillment.displayAddress(fulfillment.delivery()):!fulfillment.pickup()){fulfillment.open(checkoutMode);return}const q=currentDeliveryQuote();if(['outside','point','minimum'].includes(q.status)){toast(quoteMessage(q));return}demoOrder={id:'TEST-'+Date.now().toString().slice(-6),total:cartTotal()+q.fee,lines:Object.entries(cart).map(([k,n])=>({name:items.get(k)[0],n})),mode:checkoutMode};cart={};updateCart();title.textContent='Zamówienie testowe';body.innerHTML='<div class="order-success"><span>✓</span><h3>Symulacja zakończona</h3><p>'+demoOrder.id+'</p><b>'+money(demoOrder.total)+'</b><p>To nie jest prawdziwe zamówienie. Nie wysłano zamówienia do restauracji ani nie pobrano płatności.</p><button id="continue" class="full">Wróć do menu</button></div>'});
 }
-function renderAccount(){title.textContent='Moje konto';body.innerHTML='<div class="demo-banner">Konto demonstracyjne. Prawdziwe logowanie i historia wymagają serwera.</div><button class="drawer-link" id="accountFavorites">♡ Ulubione ('+favorites.length+')</button><h3>Ostatnie zamówienie testowe</h3>'+(demoOrder?'<div class="account-order"><b>'+demoOrder.id+'</b><p>'+demoOrder.lines.map(l=>l.n+' × '+esc(l.name)).join('<br>')+'</p><strong>'+money(demoOrder.total)+'</strong></div>':'<p class="muted">Brak zamówień w tej sesji.</p>');document.querySelector('#accountFavorites').onclick=()=>{closeDrawer();searchMode='favorites';renderSearch();searchResults.scrollIntoView({behavior:'smooth',block:'center'})}}
+function renderAccount(){title.textContent='Moje konto';body.innerHTML='<div class="demo-banner">Konto demonstracyjne. Prawdziwe logowanie i historia wymagają serwera.</div><button class="drawer-link" id="accountFavorites">♡ Ulubione ('+favorites.length+')</button><h3>Ostatnie zamówienie testowe</h3>'+(demoOrder?'<div class="account-order"><b>'+demoOrder.id+'</b><p>'+demoOrder.lines.map(l=>l.n+' × '+esc(l.name)).join('<br>')+'</p><strong>'+money(demoOrder.total)+'</strong></div>':'<p class="muted">Brak zamówień w tej sesji.</p>');document.querySelector('#accountFavorites').onclick=()=>{closeDrawer();navigateFavorites(true,{focus:true})}}
 function renderPoints(){title.textContent='Program lojalnościowy';body.innerHTML='<div class="demo-banner">Program demonstracyjny · zasady i naliczanie punktów nie są jeszcze aktywne.</div><div class="points-card"><span>Twój stan punktów</span><strong>0 pkt</strong><small>Połączymy z kontem klienta w kolejnej wersji.</small></div>'}
 function renderInfo(type){const content={location:['Adres restauracji',''+s.address+', '+s.city+''],delivery:['Dostawa i odbiór',''+s.delivery+''],offers:['Promocje','Aktualne propozycje znajdziesz na banerach na stronie głównej. Zasady rzeczywistych promocji zostaną dodane po zatwierdzeniu oferty.'],about:['O nas',''+s.about+'']};const [heading,copy]=content[type]||content.about;title.textContent=heading;body.innerHTML='<p>'+esc(copy)+'</p>'}
 
-document.querySelector('header .brand').addEventListener('click',resetSearch);
+document.querySelector('header .brand').addEventListener('click',e=>{if(isFavoritesPage()){e.preventDefault();navigateFavorites(false,{scroll:false});window.scrollTo({top:0,behavior:'instant'})}});
 
 /* The storefront uses a single permanent brand palette. */
 
 
 // Keep the same cart when returning from a product/category page or another tab.
 function syncSharedCart(){try{const saved=JSON.parse(localStorage.getItem(preview?'rolloni-preview-cart':'atelier-cart')||'{}');cart=saved&&typeof saved==='object'&&!Array.isArray(saved)?saved:{};for(const k of Object.keys(cart))if(!items.has(k)||unavailable(items.get(k))||!Number.isInteger(cart[k])||cart[k]<1)delete cart[k];document.getElementById('cartCount').textContent=Object.values(cart).reduce((a,b)=>a+b,0);if(drawerType==='cart')renderCart()}catch{}}
-window.addEventListener('storage',e=>{if(e.key===(preview?'rolloni-preview-cart':'atelier-cart')||e.key===null)syncSharedCart()});
-window.addEventListener('pageshow',e=>{if(e.persisted)syncSharedCart()});
+window.addEventListener('storage',e=>{if(e.key===(preview?'rolloni-preview-cart':'atelier-cart')||e.key===null)syncSharedCart();if(e.key===favoritesKey||e.key===null){favorites=readFavorites();syncFavoriteUI()}});
+window.addEventListener('pageshow',e=>{if(e.persisted){syncSharedCart();favorites=readFavorites();syncFavoriteUI()}});
 const initialParams=new URLSearchParams(location.search),initialProduct=initialParams.get('product');if(initialProduct&&items.has(initialProduct))openProduct(initialProduct,null,false);else if(initialParams.get('cart')==='1'){const u=new URL(location.href);u.searchParams.delete('cart');history.replaceState(null,'',u);openDrawer('cart')}
 })().catch(err=>{console.error(err);const p=document.createElement("p");p.className="empty-state";p.textContent="Nie udało się załadować menu. Odśwież stronę.";document.getElementById("sections")?.append(p)});
