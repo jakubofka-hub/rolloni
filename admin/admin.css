@@ -43,14 +43,13 @@
 .pickup-details .field{margin-bottom:10px}
 .pickup-map-pane{min-width:0;display:flex;flex-direction:column;gap:8px}
 .pickup-map{height:310px;min-height:240px;border:1px solid var(--line);border-radius:10px;background:var(--paper);z-index:0;overflow:hidden}
-.pickup-map-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.pickup-map-tools{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.pickup-map-tools [data-pickup-remove]{margin-left:auto}
 .pickup-map-status{min-height:22px;font-size:13px;color:var(--muted);overflow-wrap:anywhere}
 .pickup-coordinates{margin:8px 0;color:var(--muted);font-size:13px}
 .pickup-coordinates summary{cursor:pointer}
 .pickup-coordinate-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px}
 .pickup-pin{width:24px;height:24px;background:var(--accent);border:3px solid white;border-radius:50% 50% 50% 0;transform:rotate(-45deg);box-shadow:0 2px 6px #0005}
-.pickup-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
-.pickup-heading h3{margin:0;font-size:16px}
 .pickup-map-placeholder{display:grid;place-items:center;min-height:120px;border:1px dashed var(--line);border-radius:10px;background:var(--paper);padding:16px;text-align:center}
 @media(max-width:850px){.pickup-layout{grid-template-columns:1fr}.pickup-map{height:280px}}
 
