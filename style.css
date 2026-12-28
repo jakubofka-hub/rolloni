@@ -365,20 +365,20 @@ body{background:#fff;accent-color:var(--accent)}
   --theme-banner-alt:#7853a1; --theme-banner-alt-mid:#7853a1ed; --theme-banner-alt-end:#7853a170;
 }
 :root[data-theme="gold"] {
-  --theme-primary:#9b6b16;
-  --theme-highlight:#bd9135;
-  --theme-hover:#78500d;
-  --theme-fill:#f0dfb8;
-  --theme-fill-hover:#e6cc91;
-  --theme-soft:#f7ecd5;
-  --theme-tint:#fffbf2;
-  --theme-line:#eadebf;
-  --theme-ink:#704b0c;
-  --theme-muted:#826d49;
-  --theme-shadow:#9b6b1620;
-  --theme-banner:#8c641f; --theme-banner-mid:#8c641fed; --theme-banner-end:#8c641f70;
+  --theme-primary:#ffc400;
+  --theme-highlight:#e6ad00;
+  --theme-hover:#f2b600;
+  --theme-fill:#ffe480;
+  --theme-fill-hover:#ffd84d;
+  --theme-soft:#fff1b3;
+  --theme-tint:#fffbed;
+  --theme-line:#f1dd91;
+  --theme-ink:#574000;
+  --theme-muted:#78621f;
+  --theme-shadow:#e6ad0033;
+  --theme-banner:#b38106; --theme-banner-mid:#b38106ed; --theme-banner-end:#b3810670;
   --theme-banner-dark:#50350e; --theme-banner-dark-mid:#50350eed; --theme-banner-dark-end:#50350e70;
-  --theme-banner-alt:#9e7939; --theme-banner-alt-mid:#9e7939ed; --theme-banner-alt-end:#9e793970;
+  --theme-banner-alt:#d3a113; --theme-banner-alt-mid:#d3a113ed; --theme-banner-alt-end:#d3a11370;
 }
 body{background:#fff}
 .utility-inner{gap:12px}
@@ -390,7 +390,7 @@ body{background:#fff}
 .theme-switch button[data-theme-choice="mint"]{--swatch:#05796d}
 .theme-switch button[data-theme-choice="red"]{--swatch:#d93c2c}
 .theme-switch button[data-theme-choice="purple"]{--swatch:#7440b5}
-.theme-switch button[data-theme-choice="gold"]{--swatch:#9b6b16}
+.theme-switch button[data-theme-choice="gold"]{--swatch:#ffc400}
 .theme-switch button:hover{background:var(--theme-tint)}
 .theme-switch button:focus-visible{outline:2px solid var(--theme-highlight);outline-offset:2px}
 .theme-switch--compact{display:none;margin:0}
@@ -762,3 +762,11 @@ body{background:#fff}
 @media(prefers-reduced-motion:reduce){.category-scroll,.back-to-top{transition:none}}
 
 @media(max-width:360px){.compact-header .theme-switch button{width:20px;height:20px;padding:2px}.compact-header .theme-switch button::before{width:14px;height:14px}}
+
+/* Bright gold uses dark foregrounds on light surfaces and saturated controls. */
+:root[data-theme="gold"] :is(.mode-btn[aria-pressed="true"],.categories a.active,.compact-categories a.active,.filter-toggle.filter-active,.filter-active,.full,.detail-add,.add,.product .add:hover,.header-actions .cart-button .action-icon,.mark,.points-card,.extra-card:has(input:checked) .extra-check,.category-scroll:not(:disabled):hover,.back-to-top:hover,.fulfillment-dialog-switch button[aria-pressed="true"],.fulfillment-confirm,.seo-button,.seo-card .seo-card-add:hover,.seo-header .seo-cart-link:hover){color:var(--theme-ink)}
+:root[data-theme="gold"] .seo-button:hover{background:var(--theme-hover);color:var(--theme-ink)}
+:root[data-theme="gold"] :is(.product-tag,.product .add,.pin,.mode button.selected,.favorite.selected,.product-title:hover,.detail-tabs button[aria-selected="true"],.rail-arrow:hover:not(:disabled),.extra-check,.extra-select-hint,.extra-stepper button,.detail-title-action:hover,.language-options button span:last-child:not(:nth-child(2)),.category-scroll,.back-to-top,.fulfillment-pickup-card svg){color:var(--theme-ink)}
+:root[data-theme="gold"] .theme-switch button[data-theme-choice="gold"]::before{color:#493600}
+:root[data-theme="gold"] .theme-switch button[data-theme-choice="gold"][aria-pressed="true"]{border-color:#a57700;box-shadow:0 0 0 1px #a57700}
+:root[data-theme="gold"] :is(button,a):focus-visible{outline-color:#a57700}

@@ -1,7 +1,7 @@
 /* Shared browser cart, with published-catalog validation and stale-page protection. */
 (async()=>{
  // Keep the selected palette on pages emitted by earlier generator deployments.
- if(!document.getElementById('rolloni-gold-logo'))document.body.insertAdjacentHTML('afterbegin','<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute;width:0;height:0;pointer-events:none"><defs><filter id="rolloni-gold-logo" color-interpolation-filters="sRGB" x="0%" y="0%" width="100%" height="100%"><feColorMatrix in="SourceGraphic" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  6 -6 0 0 -0.30" result="redMask"/><feColorMatrix in="SourceGraphic" type="matrix" values="0.85 0.12 0 0 0  0.58 0.12 0 0 0  0.12 0.08 0 0 0  0 0 0 1 0" result="goldPixels"/><feComposite in="SourceGraphic" in2="redMask" operator="out" result="originalPixels"/><feComposite in="goldPixels" in2="redMask" operator="in" result="goldOnly"/><feComposite in="originalPixels" in2="goldOnly" operator="arithmetic" k1="0" k2="1" k3="1" k4="0"/></filter></defs></svg>');
+ if(!document.getElementById('rolloni-gold-logo'))document.body.insertAdjacentHTML('afterbegin','<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute;width:0;height:0;pointer-events:none"><defs><filter id="rolloni-gold-logo" color-interpolation-filters="sRGB" x="0%" y="0%" width="100%" height="100%"><feColorMatrix in="SourceGraphic" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  6 -6 0 0 -0.30" result="redMask"/><feColorMatrix in="SourceGraphic" type="matrix" values="1.15 0.12 0 0 0.08  0.86 0.14 0 0 0.03  0.025 0.05 0 0 0  0 0 0 1 0" result="goldPixels"/><feComposite in="SourceGraphic" in2="redMask" operator="out" result="originalPixels"/><feComposite in="goldPixels" in2="redMask" operator="in" result="goldOnly"/><feComposite in="originalPixels" in2="goldOnly" operator="arithmetic" k1="0" k2="1" k3="1" k4="0"/></filter></defs></svg>');
  const applyTheme=()=>{try{const theme=localStorage.getItem('rolloni-theme');document.documentElement.dataset.theme=['mint','red','purple','gold'].includes(theme)?theme:'mint'}catch{document.documentElement.dataset.theme='mint'}};
  applyTheme();window.addEventListener('storage',e=>{if(e.key==='rolloni-theme'||e.key===null)applyTheme()});window.addEventListener('pageshow',applyTheme);
  const b=document.body,kind=b.dataset.seoKind,id=b.dataset.seoId;
@@ -14,7 +14,7 @@
  if(!window.RolloniI18n){
   const loadScript=name=>new Promise((resolve,reject)=>{const script=document.createElement('script');script.src=new URL(name,root).href;script.onload=resolve;script.onerror=reject;document.head.append(script)});
   try{await loadScript('i18n-dictionary.js?v=4');await loadScript('i18n.js?v=3');
-    const css=document.createElement('link');css.rel='stylesheet';css.href=new URL('style.css?v=28',root).href;document.head.insertBefore(css,document.querySelector('link[href*="seo-pages.css"]'));
+    const css=document.createElement('link');css.rel='stylesheet';css.href=new URL('style.css?v=29',root).href;document.head.insertBefore(css,document.querySelector('link[href*="seo-pages.css"]'));
   }catch(err){console.warn('Language resources unavailable:',err.message)}
  }
  window.RolloniI18n?.setCatalog(r.content.settings.localeTranslations);
