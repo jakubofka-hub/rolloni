@@ -13,6 +13,25 @@
   else if(cat(id))root.hash=id;
   location.replace(root.href);return;
  }
+
+ // Old SEO generator versions may still emit four cards. Hydrate only that
+ // recommendation section from the verified published catalog; no data writes.
+ if(kind==='product'&&r.remote&&manifest?.revision===r.revision&&!document.querySelector('.seo-related-grid')){
+  const p=product(id),detail=document.querySelector('.seo-detail'),C=RolloniContent;
+  if(p&&detail){
+   const cats=r.content.categories.filter(c=>c.visible).map(c=>c.id),pos=cats.indexOf(p.category);
+   const candidates=r.content.products.filter(x=>x.id!==p.id&&x.visible&&x.available&&cat(x.category));
+   const recs=[...candidates.filter(x=>x.category===p.category),...candidates.filter(x=>x.category!==p.category).sort((a,b)=>Number(['extras','drinks'].includes(a.category))-Number(['extras','drinks'].includes(b.category))||Math.abs(cats.indexOf(a.category)-pos)-Math.abs(cats.indexOf(b.category)-pos))].slice(0,6);
+   const oldGrid=document.querySelector('.seo-main .seo-grid');if(oldGrid){const h=oldGrid.previousElementSibling;if(h?.tagName==='H2')h.remove();oldGrid.remove()}
+   if(recs.length){
+    const e=C.esc,heading=recs.every(x=>x.category===p.category)?'Inne produkty z kategorii':'Polecane produkty';
+    const section=document.createElement('section');section.className='seo-related';section.setAttribute('aria-label',heading);
+    const card=x=>{const src=C.filePath(C.resolveImage(r.content.settings,x.category==='extras'?'addon':'product',x.image)),path=manifest?.products?.[x.id];const ordinary=new URL(root.href);ordinary.searchParams.set('product',x.id);const href=typeof path==='string'&&/^menu\/[a-z0-9-]+\/$/.test(path)?new URL(path,root).href:ordinary.href;
+     return '<article class="seo-card"><a href="'+e(href)+'">'+(src?'<img class="seo-photo" src="'+e(new URL(src,root).href)+'" alt="'+e(x.seoAlt||x.name)+'" width="600" height="600" loading="lazy" decoding="async">':'<div class="seo-photo seo-no-photo" role="img" aria-label="Brak zdjęcia"></div>')+'<h2>'+e(x.name)+'</h2></a><p>'+e([x.quantity,x.weight].filter(Boolean).join(' · '))+'</p><p>'+e(x.description)+'</p><div class="seo-card-bottom"><strong>'+e(Number(x.price).toFixed(2).replace('.',',')+' zł')+'</strong><a class="add seo-card-add" data-seo-add="'+e(x.id)+'" href="'+e(ordinary.href)+'" aria-label="Dodaj '+e(x.name)+' do koszyka"><span class="bag-icon" aria-hidden="true">▱</span><span>Do koszyka</span></a></div></article>'};
+    section.innerHTML='<h2>'+heading+'</h2><div class="seo-grid seo-related-grid">'+recs.map(card).join('')+'</div>';detail.after(section);
+   }
+  }
+ }
  // Only add directly when the live catalog confirms product availability.
  // Before this check (or if offline), the link opens the ordinary product dialog.
  if(!r.remote)return;
