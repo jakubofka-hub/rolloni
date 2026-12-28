@@ -1,5 +1,5 @@
 {
-  "revision": 31,
+  "revision": 32,
   "products": {
     "sets-0": "menu/bratishka-obyknovennyi-sets-0/",
     "sets-1": "menu/tokyo-set-sets-1/",
@@ -39,7 +39,8 @@
     "extras-1": "menu/imbir-extras-1/",
     "extras-2": "menu/wasabi-extras-2/",
     "product-30fbdacdbe71462b83b32fe0bcbe6c86": "menu/dmytro-product-30fbdacdbe71462b83b32fe0bcbe6c86/",
-    "product-00b963fab2294ad38e22e604d3473e82": "menu/sup-product-00b963fab2294ad38e22e604d3473e82/"
+    "product-00b963fab2294ad38e22e604d3473e82": "menu/sup-product-00b963fab2294ad38e22e604d3473e82/",
+    "product-4245bfb732c845429a1931820f6851fa": "menu/tom-yum-kurczak-product-4245bfb732c845429a1931820f6851fa/"
   },
   "categories": {
     "cat-155521fcb25344d7a9bf929dd5d77e16": "menu/kategorie/zupa-ramen-cat-155521fcb25344d7a9bf929dd5d77e16/",
@@ -114,6 +115,7 @@
     "menu/spicy-ebi-tempura-3/index.html",
     "menu/sup-product-00b963fab2294ad38e22e604d3473e82/index.html",
     "menu/tokyo-set-sets-1/index.html",
+    "menu/tom-yum-kurczak-product-4245bfb732c845429a1931820f6851fa/index.html",
     "menu/wakame-salads-0/index.html",
     "menu/wasabi-extras-2/index.html",
     "menu/yuzu-lemonade-drinks-0/index.html"
