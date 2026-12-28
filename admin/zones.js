@@ -49,5 +49,5 @@ function mount({panel,settings,save,notify,id,refresh}){
  panel.querySelector('#zoneAdd').onclick=()=>edit(-1);
  list.onclick=ev=>{const b=ev.target.closest('[data-z]');if(!b)return;const i=Number(b.dataset.i),z=zones[i];if(!z)return;if(b.dataset.z==='edit'){edit(i);return}const rows=structuredClone(zones);if(b.dataset.z==='delete'){if(!confirm('Удалить зону «'+z.name+'» из черновика?'))return;rows.splice(i,1)}else if(b.dataset.z==='toggle')rows[i].enabled=!z.enabled;else{const j=i+(b.dataset.z==='up'?-1:1);if(j<0||j>=rows.length)return;[rows[i],rows[j]]=[rows[j],rows[i]]}if(persist(rows))refresh()};
 }
-root.RolloniZonesAdmin={mount,dispose};
+root.RolloniZonesAdmin={mount,dispose,loadLeaflet};
 })(window);
