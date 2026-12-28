@@ -1,0 +1,73 @@
+/* Shared stable URLs and static SEO renderer. Used by storefront and server publisher. */
+(function(root){
+'use strict';
+const DEFAULT_ROOT='https://jakubofka-hub.github.io/rolloni/';
+const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const slugify=x=>String(x??'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ł/g,'l').replace(/[а-яё]/g,c=>({а:'a',б:'b',в:'v',г:'g',д:'d',е:'e',ё:'yo',ж:'zh',з:'z',и:'i',й:'y',к:'k',л:'l',м:'m',н:'n',о:'o',п:'p',р:'r',с:'s',т:'t',у:'u',ф:'f',х:'kh',ц:'ts',ч:'ch',ш:'sh',щ:'sch',ъ:'',ы:'y',ь:'',э:'e',ю:'yu',я:'ya'})[c]).replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,80).replace(/-$/,'');
+const validSlug=x=>typeof x==='string'&&/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(x)&&x.length<=100;
+function slug(x){return validSlug(x.seoSlug)?x.seoSlug:(slugify(x.name)||'pozycja').slice(0,Math.max(1,99-String(x.id).length)).replace(/-$/,'')+'-'+x.id}
+const productPath=x=>'menu/'+slug(x)+'/';
+const categoryPath=x=>'menu/kategorie/'+slug(x)+'/';
+function rootURL(settings){try{const u=new URL(settings?.seoSiteUrl||DEFAULT_ROOT);if(u.protocol==='https:'&&!u.username&&!u.password&&!u.search&&!u.hash)return u.href.replace(/\/?$/,'/')}catch{}return DEFAULT_ROOT}
+const pathImage=x=>typeof x==='string'&&/^(?:[a-zA-Z0-9_-]+\/)*[a-zA-Z0-9_.-]+\.(?:webp|png|jpe?g)$/i.test(x)&&!x.includes('..')?x:'';
+const label=x=>String(x||'').trim();
+const split=x=>String(x||'').split(',').map(s=>s.trim()).filter(Boolean);
+const money=x=>Number(x).toFixed(2).replace('.',',')+' zł';
+const json=x=>JSON.stringify(x).replace(/</g,'\\u003c').replace(/>/g,'\\u003e').replace(/&/g,'\\u0026');
+function canIndex(s){return s.seoIndexEnabled===true&&!/przykładow|demonstrac|robocza|prototyp/i.test([s.city,s.address,s.seoDescription,s.about,s.phoneNote,s.footer].join(' '))&&!/000[ -]*000[ -]*000/.test(s.phone||'')&&!!label(s.address)&&!!label(s.city)}
+function checkSlugs(c){for(const [list,kind] of [[c.products,'towar'],[c.categories,'kategoria']]){const seen=new Set();for(const x of list){if(x.seoSlug&&!validSlug(x.seoSlug))throw Error('Nieprawidłowy adres: '+x.name);const key=slug(x);if(seen.has(key)||kind==='towar'&&key==='kategorie')throw Error('Powtórzony adres: '+x.name);seen.add(key)}}}
+function generate(c,home,revision=0){
+ if(!c||!Array.isArray(c.products)||!Array.isArray(c.categories)||!c.settings)throw Error('Invalid public catalog');
+ checkSlugs(c);
+ const settings=c.settings,base=rootURL(settings),index=canIndex(settings),brand=label(settings.brand)||'ROLLONI',files={},urls=[],manifest={revision,products:{},categories:{},pages:[]};
+ const categories=c.categories.filter(x=>x.visible!==false),ids=new Set(categories.map(x=>x.id)),products=c.products.filter(x=>x.visible!==false&&ids.has(x.category));
+ const full=path=>new URL(path,base).href, rel=(path,depth)=>'../'.repeat(depth)+path;
+ const photo=(x,kind)=>pathImage(x.image)||pathImage(settings[{category:'defaultCategoryImage',product:'defaultProductImage',addon:'defaultAddonImage'}[kind]]);
+ const title=(x)=>label(x.seoTitle)||x.name+' | '+brand;
+ const description=x=>label(x.seoDescription)||[label(x.description),label(x.quantity),label(x.weight),brand].filter(Boolean).join(' · ').slice(0,300);
+ function meta(path,t,d,img='',structured=null,allow=index){
+  const u=full(path);
+  return '<title>'+esc(t)+'</title>\n<meta name="description" content="'+esc(d)+'">\n<meta name="robots" content="'+(allow?'index,follow':'noindex,follow')+'">\n<link rel="canonical" href="'+esc(u)+'">\n<meta property="og:type" content="website"><meta property="og:title" content="'+esc(t)+'"><meta property="og:description" content="'+esc(d)+'"><meta property="og:url" content="'+esc(u)+'">'+(img?'<meta property="og:image" content="'+esc(full(img))+'">':'')+(structured?'<script type="application/ld+json">'+json(structured)+'</script>':'');
+ }
+ const logo=pathImage(settings.logo);
+ const image=(src,alt,depth,cls='seo-photo')=>src?'<img class="'+cls+'" src="'+esc(rel(src,depth))+'" alt="'+esc(alt)+'" width="600" height="600" loading="lazy" decoding="async">':'<div class="'+cls+' seo-no-photo" role="img" aria-label="Brak zdjęcia"></div>';
+ const catLinks=depth=>categories.map(x=>'<a href="'+esc(rel(categoryPath(x),depth))+'">'+esc(x.name)+'</a>').join('');
+ const brandLink=depth=>'<a class="seo-brand" href="'+rel('',depth)+'">'+(logo?'<img src="'+esc(rel(logo,depth))+'" alt="'+esc(brand)+'" width="180" height="80">':esc(brand))+'</a>';
+ function layout(path,t,d,body,{img='',structured=null,allow=index,kind='',id=''}={}){
+  const depth=path.split('/').filter(Boolean).length;
+  return '<!doctype html>\n<html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'+meta(path,t,d,img,structured,allow)+'<link rel="stylesheet" href="'+rel('style.css?v=20',depth)+'"><link rel="stylesheet" href="'+rel('seo-pages.css?v=1',depth)+'"><script>try{document.documentElement.dataset.theme=localStorage.getItem("rolloni-theme")==="red"?"red":"mint"}catch{document.documentElement.dataset.theme="mint"}</script></head><body class="seo-page" data-seo-kind="'+esc(kind)+'" data-seo-id="'+esc(id)+'"><header class="seo-header wrap">'+brandLink(depth)+'<nav aria-label="Menu"><a href="'+rel('',depth)+'">Menu</a><a href="'+rel('dostawa/',depth)+'">Dostawa i odbiór</a><a href="'+rel('kontakt/',depth)+'">Kontakt</a></nav></header><main class="wrap seo-main">'+body+'</main><footer><div class="wrap seo-footer"><nav aria-label="Kategorie menu">'+catLinks(depth)+'</nav><span>'+esc(brand)+'</span></div></footer><script src="'+rel('site-config.js?v=2',depth)+'"></script><script src="'+rel('content-store.js?v=9',depth)+'"></script><script src="'+rel('seo-page-live.js?v=1',depth)+'"></script></body></html>\n';
+ }
+ const breadcrumb=(depth,category=null)=>'<nav class="seo-breadcrumb" aria-label="Ścieżka"><a href="'+rel('',depth)+'">Menu</a>'+(category?' <span>›</span> <a href="'+rel(categoryPath(category),depth)+'">'+esc(category.name)+'</a>':'')+'</nav>';
+ function add(path,html,allow=index){files[path+'index.html']=html;manifest.pages.push(path+'index.html');if(allow)urls.push(full(path))}
+ function card(x,depth){const src=photo(x,x.category==='extras'?'addon':'product');return '<article class="seo-card"><a href="'+rel(productPath(x),depth)+'">'+image(src,x.seoAlt||x.name,depth)+'<h2>'+esc(x.name)+'</h2></a><p>'+esc([x.quantity,x.weight].filter(Boolean).join(' · '))+'</p><p>'+esc(x.description)+'</p><strong>'+esc(money(x.price))+'</strong>'+(x.available===false?'<span class="seo-stock">Niedostępne</span>':'')+'</article>'}
+ for(const cat of categories){
+  manifest.categories[cat.id]=categoryPath(cat);
+  const items=products.filter(p=>p.category===cat.id),path=categoryPath(cat),depth=3,allow=index&&items.length>0;
+  add(path,layout(path,title(cat),description(cat),breadcrumb(depth)+'<h1>'+esc(cat.name)+'</h1>'+(cat.seoDescription?'<p>'+esc(cat.seoDescription)+'</p>':'')+'<div class="seo-grid">'+items.map(x=>card(x,depth)).join('')+'</div>',{img:photo(cat,'category'),allow,kind:'category',id:cat.id}),allow);
+ }
+ for(const p of products){
+  const path=productPath(p),depth=2,cat=categories.find(x=>x.id===p.category),src=photo(p,p.category==='extras'?'addon':'product');
+  manifest.products[p.id]=path;
+  const allergens=split(p.allergens).map(name=>{const x=(settings.allergenCatalog||[]).find(x=>label(x.name).toLowerCase()===name.toLowerCase()),icon=pathImage(x?.image);return '<span class="allergen-chip">'+(icon?'<img class="allergen-icon" src="'+esc(rel(icon,depth))+'" alt="" width="20" height="20">':'')+esc(name)+'</span>'}).join('');
+  const order=rel('',depth)+'?product='+encodeURIComponent(p.id);
+  const nutrition=[['Kalorie',p.energy],['Białko',p.protein],['Tłuszcz',p.fat],['Węglowodany',p.carbs]].filter(x=>x[1]).map(x=>'<div><dt>'+esc(x[0])+'</dt><dd>'+esc(x[1])+'</dd></div>').join('');
+  const productBody=breadcrumb(depth,cat)+'<div class="seo-detail">'+image(src,p.seoAlt||p.name,depth)+'<div><h1>'+esc(p.name)+'</h1><p class="seo-meta">'+esc([p.quantity,p.weight,p.energy].filter(Boolean).join(' · '))+'</p><p>'+esc(p.description)+'</p>'+(p.ingredients?'<h2>Skład</h2><p>'+esc(p.ingredients)+'</p>':'')+(nutrition?'<h2>Wartość odżywcza</h2><dl class="nutrition-tiles">'+nutrition+'</dl>':'')+(allergens?'<h2>'+(p.verified?'Alergeny':'Możliwe alergeny')+'</h2><div class="allergen-list">'+allergens+'</div>':'')+'<div class="seo-order"><strong>'+esc(money(p.price))+'</strong>'+(p.available!==false?'<a class="seo-button" href="'+esc(order)+'">Wybierz i dodaj do koszyka</a>':'<span>Niedostępne</span>')+'</div></div></div>';
+  const related=products.filter(x=>x.category===p.category&&x.id!==p.id).slice(0,4);
+  const schema=index&&p.image&&src?{'@context':'https://schema.org','@type':'Product',name:p.name,description:description(p),image:[full(src)],sku:p.id,offers:{'@type':'Offer',url:full(path),priceCurrency:'PLN',price:Number(p.price).toFixed(2),availability:'https://schema.org/'+(p.available===false?'OutOfStock':'InStock')}}:null;
+  add(path,layout(path,title(p),description(p),productBody+(related.length?'<h2>Inne produkty z kategorii</h2><div class="seo-grid">'+related.map(x=>card(x,depth)).join('')+'</div>':''),{img:src,structured:schema,kind:'product',id:p.id}));
+ }
+ const contact='<h1>Kontakt</h1><p>'+esc(brand)+'</p><p>'+esc([settings.address,settings.city].filter(Boolean).join(', '))+'</p><p>'+esc(settings.phone)+'</p>'+(settings.seoMapsUrl&&/^https:\/\/(?:maps\.app\.goo\.gl|www\.google\.com|maps\.google\.com)\//i.test(settings.seoMapsUrl)?'<p><a class="seo-button" href="'+esc(settings.seoMapsUrl)+'" rel="noopener">Otwórz w Google Maps</a></p>':'')+(settings.about?'<p>'+esc(settings.about)+'</p>':'');
+ add('kontakt/',layout('kontakt/','Kontakt | '+brand,'Kontakt i adres '+brand,contact));
+ add('dostawa/',layout('dostawa/','Dostawa i odbiór | '+brand,'Informacje o dostawie i odbiorze '+brand,'<h1>Dostawa i odbiór</h1><p>'+esc(settings.delivery)+'</p><a class="seo-button" href="../">Zobacz menu</a>'));
+ const local=index?{'@context':'https://schema.org','@type':'Restaurant',name:brand,url:base,telephone:settings.phone,address:{'@type':'PostalAddress',streetAddress:settings.address,addressLocality:settings.city,addressCountry:'PL'},servesCuisine:'Sushi',...(logo?{image:full(logo)}:{})}:null;
+ const head=meta('',settings.seoTitle||brand,settings.seoDescription||brand,logo,local);
+ if(!home.includes('<!--SEO_HEAD_START-->')||!home.includes('<!--SEO_LINKS_START-->'))throw Error('Missing SEO markers in index.html');
+ files['index.html']=home.replace(/<!--SEO_HEAD_START-->[\s\S]*?<!--SEO_HEAD_END-->/,()=> '<!--SEO_HEAD_START-->\n'+head+'\n<!--SEO_HEAD_END-->').replace(/<!--SEO_LINKS_START-->[\s\S]*?<!--SEO_LINKS_END-->/,()=> '<!--SEO_LINKS_START--><nav class="seo-home-links" aria-label="Strony menu">'+catLinks(0)+'<a href="dostawa/">Dostawa</a><a href="kontakt/">Kontakt</a></nav><!--SEO_LINKS_END-->');
+ if(index)urls.unshift(base);
+ files['sitemap.xml']='<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+urls.map(u=>'<url><loc>'+esc(u)+'</loc></url>').join('')+'</urlset>\n';
+ files['robots.txt']='User-agent: *\nAllow: /\nSitemap: '+full('sitemap.xml')+'\n';
+ manifest.indexEnabled=index;manifest.pages.sort();files['seo-manifest.json']=JSON.stringify(manifest,null,2)+'\n';return files;
+}
+const api={DEFAULT_ROOT,slug,slugify,validSlug,productPath,categoryPath,rootURL,canIndex,checkSlugs,generate};
+root.RolloniSEO=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;
+})(globalThis);

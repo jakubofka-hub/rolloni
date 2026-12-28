@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://jakubofka-hub.github.io/rolloni/sitemap.xml

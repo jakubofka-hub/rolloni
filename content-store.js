@@ -18,6 +18,7 @@
   const defaultImageKeys={category:'defaultCategoryImage',product:'defaultProductImage',ingredient:'defaultIngredientImage',addon:'defaultAddonImage'};
   function checkedImagePath(value){if(value&&!filePath(value))throw Error('Фото должно быть файлом сайта. Укажите относительный путь к файлу в GitHub.');return filePath(value)}
   function resolveImage(settings,kind,own=''){return own||settings?.[defaultImageKeys[kind]]||''}
+  const seoFields=x=>Object.fromEntries(['seoTitle','seoDescription','seoSlug','seoAlt'].filter(k=>typeof x[k]==='string'&&x[k].trim()).map(k=>[k,text(x[k].trim(),k==='seoSlug'?100:k==='seoTitle'?150:300)]));
   const splitList=value=>String(value||'').split(',').map(x=>x.trim()).filter(Boolean);
   const nameKey=value=>String(value||'').trim().normalize('NFC').toLocaleLowerCase('pl');
   const catalogKey=kind=>kind==='ingredients'?'ingredientCatalog':'allergenCatalog';
@@ -56,20 +57,22 @@
     if(JSON.stringify(raw).length>MAX)throw Error('Каталог превышает 4 МБ. Уменьшите изображения или используйте ссылки.');
     const seen=new Set(), unique=(value)=>{if(!id(value)||seen.has(value))throw Error('Неверный или повторяющийся ID: '+value);seen.add(value);return value};
     if(raw.categories.length>100||raw.products.length>2000||raw.banners.length>100)throw Error('Превышен лимит записей.');
-    const categories=raw.categories.map(c=>({id:unique(c.id),name:text(c.name,120),visible:c.visible!==false,quick:!!c.quick,quickName:text(c.quickName,120),tile:tile(c.tile),image:checkedImagePath(c.image)}));
+    const categories=raw.categories.map(c=>({id:unique(c.id),name:text(c.name,120),visible:c.visible!==false,quick:!!c.quick,quickName:text(c.quickName,120),tile:tile(c.tile),image:checkedImagePath(c.image),...seoFields(c)}));
     if(categories.some(c=>!c.name.trim()||!(/^(sets|rolls|tempura|baked|maki|nigiri|starters|salads|drinks|extras)$/.test(c.id)||c.id.startsWith('cat-'))))throw Error('Неверное название или ID категории.');
     const ids=new Set(categories.map(c=>c.id));
     const products=raw.products.map(p=>{
       if(!text(p.name,160).trim()||typeof p.price!=='number'||!Number.isFinite(p.price)||p.price<0||p.price>100000)throw Error('Неверное название или цена товара.');
       if(!ids.has(p.category))throw Error('Товар без категории: '+p.name);
-      return {id:unique(p.id),category:p.category,name:text(p.name,160),quantity:text(p.quantity,80),description:text(p.description,1000),price:number(p.price),tile:tile(p.tile),image:image(p.image),weight:text(p.weight,80),energy:text(p.energy,80),ingredients:text(p.ingredients,3000),allergens:text(p.allergens,2000),protein:text(p.protein,80),fat:text(p.fat,80),carbs:text(p.carbs,80),salt:text(p.salt,80),visible:p.visible!==false,available:p.available!==false,newProduct:!!p.newProduct,verified:!!p.verified,...(Array.isArray(p.extraIds)?{extraIds:[...new Set(p.extraIds.filter(id))].slice(0,2000)}:{})};
+      return {id:unique(p.id),category:p.category,name:text(p.name,160),quantity:text(p.quantity,80),description:text(p.description,1000),price:number(p.price),tile:tile(p.tile),image:image(p.image),weight:text(p.weight,80),energy:text(p.energy,80),ingredients:text(p.ingredients,3000),allergens:text(p.allergens,2000),protein:text(p.protein,80),fat:text(p.fat,80),carbs:text(p.carbs,80),salt:text(p.salt,80),visible:p.visible!==false,available:p.available!==false,newProduct:!!p.newProduct,verified:!!p.verified,...seoFields(p),...(Array.isArray(p.extraIds)?{extraIds:[...new Set(p.extraIds.filter(id))].slice(0,2000)}:{})};
     });
     const banners=raw.banners.map(b=>({id:unique(b.id),title:text(b.title,150),subtitle:text(b.subtitle,100),category:ids.has(b.category)?b.category:'',button:text(b.button,80),tile:tile(b.tile),image:image(b.image),visible:b.visible!==false}));
     const s=raw.settings, settings={};for(const k of ['brand','phone','phoneNote','address','city','about','delivery','seoTitle','seoDescription','footer'])settings[k]=text(s[k],k==='about'||k==='delivery'?4000:300);
+    for(const k of ['seoSiteUrl','seoMapsUrl'])if(typeof s[k]==='string'&&s[k].trim())settings[k]=text(s[k].trim(),512);
+    if(s.seoIndexEnabled===true)settings.seoIndexEnabled=true;
     settings.logo=image(s.logo)||'rolloni-logo-smile.webp';
     for(const k of Object.values(defaultImageKeys))settings[k]=checkedImagePath(s[k]);
     for(const kind of ['ingredients','allergens']){const k=catalogKey(kind);if(s[k]!=null)settings[k]=cleanCatalog(s[k])}
-    return {schema:1,categories,products,banners,settings};
+    const cleaned={schema:1,categories,products,banners,settings};root.RolloniSEO?.checkSlugs(cleaned);return cleaned;
   };
   const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const publicKey=k=>{if(typeof k!=='string')return false;if(k.startsWith('sb_publishable_'))return true;try{return JSON.parse(atob(k.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))).role==='anon'}catch{return false}};
@@ -78,7 +81,7 @@
     const c=cfg();if(!c)throw Error('Supabase ещё не подключён.');
     const {token,headers,timeoutMs=10000,...rest}=options;
     const r=await fetch(c.url+path,{...rest,headers:{apikey:c.key,...(token?{Authorization:'Bearer '+token}:{}),...headers},signal:AbortSignal.timeout(timeoutMs)});
-    if(!r.ok){let msg='Сервер отклонил запрос ('+r.status+'). Проверьте подключение, права доступа и версию каталога.';if(path==='/functions/v1/rolloni-upload-images'){if(r.status===404)msg='Функция загрузки фото ещё не развёрнута в Supabase.';else{try{const x=await r.json();if(typeof x.error==='string'&&x.error.length<300)msg=x.error}catch{}}}const er=Error(msg);er.status=r.status;throw er}
+    if(!r.ok){let msg='Сервер отклонил запрос ('+r.status+'). Проверьте подключение, права доступа и версию каталога.';if(path==='/functions/v1/rolloni-publish-seo'){if(r.status===404)msg='Функция rolloni-publish-seo ещё не развёрнута.';else{try{const x=await r.json();if(typeof x.error==='string'&&x.error.length<300)msg=x.error}catch{}}}if(path==='/functions/v1/rolloni-upload-images'){if(r.status===404)msg='Функция загрузки фото ещё не развёрнута в Supabase.';else{try{const x=await r.json();if(typeof x.error==='string'&&x.error.length<300)msg=x.error}catch{}}}const er=Error(msg);er.status=r.status;throw er}
     return r.status===204?null:r.json();
   }
   async function defaults(){
@@ -148,5 +151,6 @@
     if(!Array.isArray(result?.paths)||files.some(f=>!result.paths.includes(f.path)))throw Error('GitHub не подтвердил загрузку всех фото.');
     return result;
   }
-  root.RolloniContent={clean,esc,image,filePath,defaultImageKeys,resolveImage,splitList,nameKey,catalogKey,catalog,productExtraIds,assertFilePaths,draft,save,backupDraft,recovery,clear,defaults,published,configured:()=>!!cfg(),login,isAdmin,verifySession,logout,forgetSession,migrateDraft,publishDelta,uploadMedia};
+  async function publishSeo(token){if(!token)throw Error("Войдите как администратор.");return request("/functions/v1/rolloni-publish-seo",{method:"POST",token,timeoutMs:100000,headers:{"Content-Type":"application/json"},body:"{}"})}
+  root.RolloniContent={publishSeo,clean,esc,image,filePath,defaultImageKeys,resolveImage,splitList,nameKey,catalogKey,catalog,productExtraIds,assertFilePaths,draft,save,backupDraft,recovery,clear,defaults,published,configured:()=>!!cfg(),login,isAdmin,verifySession,logout,forgetSession,migrateDraft,publishDelta,uploadMedia};
 })(window);
