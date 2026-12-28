@@ -596,3 +596,7 @@ body{background:#fff}
 .extra-card .extra-select:focus-visible,.extra-card .extra-stepper button:focus-visible,.extra-card .extra-select-hint:focus-visible{background:var(--theme-tint);text-decoration:underline;text-underline-offset:2px}
 .ingredient-card .ingredient-custom{background-size:contain;background-position:center}
 @media(max-width:720px){.detail-scroll{padding:8px;gap:7px}.detail-intro,.detail-section,.detail-section:first-of-type{padding:13px 15px}}
+
+/* Mouse/programmatic focus return from product dialog: no lingering frame. Keyboard focus remains visible as an underline. */
+.product-title:focus{outline:none;box-shadow:none}
+.product-title:focus-visible{text-decoration:underline;text-underline-offset:3px}

@@ -2,20 +2,21 @@
 'use strict';
 const C=window.RolloniContent, M=window.RolloniMedia, e=C.esc, panel=document.querySelector('#panel'), dialog=document.querySelector('#editor'), form=document.querySelector('#editorForm'), fields=document.querySelector('#editorFields');
 const names={products:'Товары',categories:'Категории',ingredients:'Составляющие',allergens:'Аллергены',addons:'Добавки',banners:'Слайд-шоу',settings:'Настройки сайта',publish:'Публикация'};
-let tab='products',search='',categoryFilter='',content,publishedContent,publishedRevision=null,revision=null,token=null,remote=false,edit=null,toastTimer,unlocked=false,checking=false,generation=0,publishing=false,publishMessage='';
+let tab='products',search='',categoryFilter='',content,publishedContent,draftBase=null,publishedRevision=null,revision=null,token=null,remote=false,edit=null,toastTimer,unlocked=false,checking=false,generation=0,publishing=false,publishMessage='';
 const $=s=>document.querySelector(s), id=prefix=>prefix+'-'+(crypto.randomUUID?.().replaceAll('-','')||Date.now().toString(36)+Math.random().toString(36).slice(2));
 const imagePath=x=>M.url(x)||(x.startsWith('data:')||x.startsWith('https:')?x:'../'+x);
 const thumb=(x,t=0)=>x?'<div class="thumb"><img src="'+e(imagePath(x))+'" alt=""></div>':'<div class="thumb tile tile'+t+'"></div>';
 const status=x=>x.visible===false?'<span class="pill off">Скрыт</span>':x.available===false?'<span class="pill stop">Стоп-лист</span>':'<span class="pill">Активен</span>';
 function notify(msg,error=false){const t=$('#toast');t.textContent=msg;t.classList.toggle('error',error);t.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>{t.hidden=true},3800)}
-function currentChanges(){return RolloniChanges.build(publishedContent,content)}
+function needsSync(){return remote&&revision!==publishedRevision}
+function currentChanges(){return RolloniChanges.build(needsSync()?draftBase:publishedContent,content)}
 function environment(){
  const n=$('#environment'),count=currentChanges().rows.length;n.classList.toggle('connected',remote);
- n.textContent=remote?(count?'Ожидают публикации: '+count+' изменений.':'Нет неопубликованных изменений.'):'База недоступна. Публикация временно невозможна.';
+ n.textContent=remote?(needsSync()?'Есть новая опубликованная версия. Согласуйте черновик в разделе «Публикация».':count?'Ожидают публикации: '+count+' изменений.':'Нет неопубликованных изменений.'):'База недоступна. Публикация временно невозможна.';
  $('#sideStatus').textContent=remote?'База подключена':'База недоступна';
- $('#openPublish').textContent=count?'Публикация ('+count+')':'Публикация';
+ $('#openPublish').textContent=needsSync()?'Синхронизация':count?'Публикация ('+count+')':'Публикация';
 }
-function persist(next){if(!unlocked)return false;try{const saved=C.save(next,revision);content=saved.content;environment();notify('Черновик сохранён');return true}catch(err){notify(err.name==='QuotaExceededError'?'Память браузера заполнена. Экспортируйте каталог и уменьшите изображения.':err.message,true);return false}}
+function persist(next){if(!unlocked||needsSync())return false;try{const saved=C.save(next,revision,draftBase);content=saved.content;environment();notify('Черновик сохранён');return true}catch(err){notify(err.name==='QuotaExceededError'?'Память браузера заполнена. Экспортируйте каталог и уменьшите изображения.':err.message,true);return false}}
 function keep(){return persist(content)}
 const btn=(action,label,x='',cls='')=>'<button type="button" class="icon-button '+cls+'" data-action="'+action+'" data-id="'+e(x)+'">'+label+'</button>';
 const actions=(x,order=false)=>'<div class="row-actions">'+(order?btn('up','↑',x.id)+btn('down','↓',x.id):'')+btn('edit','Изменить',x.id)+btn('toggle',x.visible?'Скрыть':'Показать',x.id)+btn('delete','Удалить',x.id,'danger')+'</div>';
@@ -107,7 +108,7 @@ function openEditor(item,isNew=false){if(!unlocked)return;edit={tab:tab==='addon
  else f=field('title','Заголовок (можно в несколько строк)',item.title,{area:true,full:true,required:true,max:150})+field('subtitle','Подзаголовок',item.subtitle,{full:true})+field('button','Текст кнопки',item.button)+'<label class="field"><span>Переход в категорию</span><select name="category"><option value="">Без ссылки</option>'+categoryOptions(item.category)+'</select></label>'+imageEditor(item.image,item.tile)+selectTile(item.tile)+checkbox('visible','Показывать баннер',item.visible);
  fields.innerHTML='<div class="fields">'+f+'</div>';bindImage(fields,item.tile);bindPickers();dialog.showModal();
 }
-form.onsubmit=ev=>{ev.preventDefault();if(!unlocked||!edit)return;if(fields.querySelector('[data-upload]:disabled')){$('#formError').textContent='Дождитесь загрузки фото.';return}if(edit.registry){if(saveRegistry()){dialog.close();edit=null;render()}return}
+form.onsubmit=ev=>{ev.preventDefault();if(!unlocked||!edit||needsSync())return;if(fields.querySelector('[data-upload]:disabled')){$('#formError').textContent='Дождитесь загрузки фото.';return}if(edit.registry){if(saveRegistry()){dialog.close();edit=null;render()}return}
  const o={...edit.item,...Object.fromEntries(new FormData(form))};for(const ch of fields.querySelectorAll('input[type=checkbox][name]'))o[ch.name]=ch.checked;
  if(edit.tab==='products'){
    for(const kind of ['ingredients','allergens']){
@@ -124,36 +125,75 @@ function publicationRows(rows){
  const kinds={add:['Добавление','change-add'],update:['Изменение','change-update'],remove:['Удаление','change-remove'],order:['Порядок','change-order']};
  return rows.map(row=>{const [label,cls]=kinds[row.kind];return '<article class="change-row"><div class="change-head"><div><div class="change-context">'+e(row.group)+'</div><h3>'+e(row.title)+'</h3></div><span class="change-badge '+cls+'">'+label+'</span></div>'+(row.details.length?'<div class="change-details">'+row.details.map(d=>'<div class="change-field"><span class="change-label">'+e(d.label)+'</span>'+(row.kind==='add'?'<span class="change-new">'+e(d.after)+'</span>':'<div class="change-values"><span class="change-old">'+e(d.before)+'</span><span class="change-arrow" aria-hidden="true">→</span><span class="change-new">'+e(d.after)+'</span></div>')+'</div>').join('')+'</div>':'')+'</article>'}).join('');
 }
+function acceptMerged(next,backup=false){
+ const clean=C.clean(next);
+ if(backup)C.backupDraft(content,revision,draftBase);
+ const saved=C.save(clean,publishedRevision,publishedContent);
+ content=saved.content;revision=saved.revision;draftBase=saved.base;
+}
+function synchronize(r){
+ if(revision===r.revision){
+   publishedContent=r.content;publishedRevision=r.revision;remote=true;draftBase=r.content;
+   C.save(content,revision,draftBase);return;
+ }
+ publishedContent=r.content;publishedRevision=r.revision;remote=true;
+ const plan=RolloniChanges.merge(draftBase,content,publishedContent);
+ if(!plan.conflicts.length){
+   try{acceptMerged(plan.content);if(unlocked)notify('Черновик синхронизирован с актуальной версией.');return}catch(err){console.warn('ROLLONI: review required',err.message)}
+ }
+}
+function reconcilePlan(choices=new Set()){
+ let base=draftBase;
+ if(base){try{C.clean(RolloniChanges.merge(base,content,publishedContent).content)}catch{base=null}}
+ return RolloniChanges.merge(base,content,publishedContent,choices);
+}
+function reconcileView(){
+ const plan=reconcilePlan();
+ const intro=!plan.legacy?'Совместимые изменения уже будут объединены. Выберите спорные значения, которые хотите взять из своего черновика. Остальные останутся как на сайте.':'Черновик создан до сохранения исходной версии. Нельзя определить, какие отличия сделал ты, а какие появились после публикации другом. Отметь только свои изменения, которые нужно перенести. Ничего не отмечено — останется актуальная версия сайта.';
+ panel.innerHTML='<div class="surface publish-card changes-card"><div class="changes-heading"><h2>Синхронизация черновика</h2></div><p class="changes-warning" role="status">'+e(intro)+'</p>'+
+ '<div class="change-list sync-list">'+plan.conflicts.map((c,i)=>'<label class="change-row sync-choice"><input type="checkbox" data-sync-choice="'+i+'"><div><div class="change-context">'+e(c.group)+'</div><h3>'+e(c.label)+'</h3><div class="sync-values"><div><small>На сайте сейчас</small><span>'+e(c.remote)+'</span></div><div><small>Мой черновик</small><span>'+e(c.local)+'</span></div></div></div></label>').join('')+'</div>'+
+ '<div class="publish-actions changes-actions"><button class="button primary" data-action="reconcile">Синхронизировать выбранное</button><button class="button secondary" data-action="export">Скачать старый черновик JSON</button></div><p class="muted">Синхронизация сохранит резервную копию черновика в этом браузере. На сайт ничего не публикуется до отдельного подтверждения.</p></div>';
+ panel.querySelector('[data-action="reconcile"]').onclick=async ev=>{
+   ev.stopPropagation();if(publishing||!unlocked)return;
+   const chosen=new Set([...panel.querySelectorAll('[data-sync-choice]:checked')].map(el=>plan.conflicts[Number(el.dataset.syncChoice)]?.key).filter(Boolean));
+   const g=generation,expected=publishedRevision,button=ev.currentTarget;button.disabled=true;
+   try{
+     const fresh=await C.published();if(g!==generation||!unlocked)return;
+     if(!fresh.remote)throw Error('База недоступна. Черновик не изменён.');
+     if(fresh.revision!==expected){synchronize(fresh);render();notify('Версия сайта снова изменилась. Проверьте список.',true);return}
+     const merged=reconcilePlan(chosen);acceptMerged(merged.content,true);environment();render();notify('Черновик синхронизирован. Проверьте изменения перед публикацией.');
+   }catch(err){if(g===generation&&unlocked){notify(err.message,true);button.disabled=false}}
+ };
+}
 function publishView(){
+ if(needsSync()){reconcileView();return}
  const {rows}=currentChanges(),count=rows.length,photos=M.pending(publishedContent,content),conflict=count>0&&revision!==publishedRevision,blocked=!count||!remote||conflict||publishing;
  panel.innerHTML='<div class="surface publish-card changes-card"><div class="changes-heading"><h2>Изменения к публикации</h2><span class="change-total">'+count+'</span></div>'+
  (count?'<div class="change-list">'+publicationRows(rows)+'</div>':'<div class="changes-empty"><span class="changes-check" aria-hidden="true">✓</span><h3>Нет изменений</h3></div>')+
  (photos.length?'<p class="media-publish-info">Новых файлов: '+photos.length+' · '+Math.ceil(photos.reduce((sum,f)=>sum+f.size,0)/1024)+' КБ. Остальные фото не загружаются.</p>':'')+(publishing&&publishMessage?'<p role="status" class="media-publish-info">'+e(publishMessage)+'</p>':'')+(conflict?'<p class="changes-warning" role="alert">Опубликованная версия изменилась. Экспортируйте черновик, затем загрузите актуальную версию и внесите изменения повторно.</p>':'')+
  '<div class="publish-actions changes-actions"><button class="button primary" data-action="publish" '+(blocked?'disabled':'')+'>'+(publishing?'Публикуем…':'Опубликовать изменения'+(count?' ('+count+')':''))+'</button>'+(count?'<button class="button secondary danger" data-action="reset" '+(publishing?'disabled':'')+'>Отменить все изменения</button>':'')+'</div></div>'+
- '<details class="surface publish-card backup-card"><summary>Резервная копия и импорт</summary><div class="publish-actions"><button class="button secondary" data-action="export">Экспортировать каталог JSON</button><button class="button secondary" data-action="import" '+(publishing?'disabled':'')+'>Импорт</button></div></details>';
+ '<details class="surface publish-card backup-card"><summary>Резервная копия и импорт</summary><div class="publish-actions"><button class="button secondary" data-action="export">Экспортировать каталог JSON</button><button class="button secondary" data-action="import" '+(publishing?'disabled':'')+'>Импорт</button>'+(C.recovery()?'<button class="button secondary" data-action="recovery">Скачать предыдущий черновик JSON</button>':'')+'</div></details>';
 }
 function render(){if(!unlocked)return;document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));$('#pageTitle').textContent=names[tab];({products,categories,ingredients:()=>registryRows('ingredients'),allergens:()=>registryRows('allergens'),addons,banners,settings,publish:publishView}[tab])()}
 let fetchingPublished=false;
 async function refreshPublished(){
-  if(!unlocked||fetchingPublished||publishing)return;fetchingPublished=true;const g=generation;
-  try{const r=await C.published();if(g!==generation||!unlocked||publishing)return;if(!r.remote){remote=false;environment();if(tab==='publish')render();return}
-    const hadChanges=currentChanges().rows.length>0;
-    publishedContent=r.content;publishedRevision=r.revision;remote=true;
-    if(!hadChanges){content=r.content;revision=r.revision;C.save(content,revision)}
-    else if(!currentChanges().rows.length){revision=r.revision;C.save(content,revision)}
-    environment();if(tab==='publish')render();
+  if(!unlocked||fetchingPublished||publishing||dialog.open)return;fetchingPublished=true;const g=generation;
+  try{const r=await C.published();if(g!==generation||!unlocked||publishing||tab!=='publish')return;if(!r.remote){remote=false;environment();if(tab==='publish')render();return}
+    const changed=r.revision!==publishedRevision||!remote;
+    if(changed)synchronize(r);
+    environment();if(tab==='publish'&&changed)render();
   }catch(err){if(g===generation&&unlocked)notify(err.message,true)}finally{fetchingPublished=false}
 }
-function changeTab(next){tab=next;render();if(next==='publish')refreshPublished()}
+function changeTab(next){if(publishing)return;if(needsSync()&&next!=='publish'){notify('Сначала синхронизируйте черновик с сайтом.',true);next='publish'}tab=next;render();if(next==='publish')refreshPublished()}
 $('#nav').onclick=ev=>{const b=ev.target.closest('[data-tab]');if(b)changeTab(b.dataset.tab)};$('#openPublish').onclick=()=>changeTab('publish');
-function download(){const blob=new Blob([JSON.stringify(C.clean(content),null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='content.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000)}
+function download(snapshot=content,filename='content.json'){const blob=new Blob([JSON.stringify(C.clean(snapshot),null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(url),2000)}
 $('#importFile').onchange=async ev=>{const f=ev.target.files[0];if(!unlocked||!f)return;try{const imported=C.clean(JSON.parse(await f.text()));if(confirm('Заменить текущий черновик содержимым файла?')&&persist(imported))render()}catch(err){notify(err.message,true)}finally{ev.target.value=''}};
 panel.onclick=async ev=>{if(!unlocked)return;const b=ev.target.closest('[data-action]');if(!b)return;const action=b.dataset.action, key=b.dataset.id;
- if(action==='export'){download();return}if(action==='import'){$('#importFile').click();return}
+ if(action==='export'){download();return}if(action==='recovery'){const saved=C.recovery();if(saved)download(saved,'content-recovery.json');return}if(action==='import'){$('#importFile').click();return}
  if(action==='reset'){
    if(publishing||!confirm('Отменить все неопубликованные изменения?'))return;
    const g=generation;
-   try{const r=await C.published();if(g!==generation||!unlocked)return;if(!r.remote)throw Error('База недоступна. Черновик сохранён.');publishedContent=r.content;publishedRevision=r.revision;revision=r.revision;remote=true;if(persist(r.content)){try{await M.discardUnused(r.content)}catch{}if(g!==generation||!unlocked)return;notify('Изменения отменены');render()}}catch(err){notify(err.message,true)}return;
+   try{const r=await C.published();if(g!==generation||!unlocked)return;if(!r.remote)throw Error('База недоступна. Черновик сохранён.');publishedContent=r.content;publishedRevision=r.revision;revision=r.revision;draftBase=r.content;remote=true;if(persist(r.content)){try{await M.discardUnused(r.content)}catch{}if(g!==generation||!unlocked)return;notify('Изменения отменены');render()}}catch(err){notify(err.message,true)}return;
  }
  if(action==='publish'){
    if(publishing)return;const initial=currentChanges();if(!initial.rows.length||!remote||revision!==publishedRevision)return;
@@ -180,7 +220,7 @@ panel.onclick=async ev=>{if(!unlocked)return;const b=ev.target.closest('[data-ac
      progress('Публикуем изменения каталога…');
      const freshSession=await C.verifySession();if(!active())return;if(!freshSession){lock('Сессия завершена. Войдите снова.');return}token=freshSession.access_token;
      const rev=await C.publishDelta(delta,expected,token);if(g!==generation||!unlocked)return;
-     publishedContent=snapshot;publishedRevision=rev;revision=rev;C.save(content,revision);try{await M.finish(snapshot,content)}catch{}if(!active())return;environment();notify('Изменения опубликованы');
+     publishedContent=snapshot;publishedRevision=rev;revision=rev;draftBase=snapshot;C.save(content,revision,draftBase);try{await M.finish(snapshot,content)}catch{}if(!active())return;environment();notify('Изменения опубликованы');
    }catch(err){if(g===generation&&unlocked){failed=true;notify(err.message,true)}}
    finally{if(g===generation){publishing=false;publishMessage='';render();if(failed)void refreshPublished()}}return;
  }
@@ -211,7 +251,7 @@ panel.onclick=async ev=>{if(!unlocked)return;const b=ev.target.closest('[data-ac
 const authScreen=$('#authScreen'),authForm=$('#authForm'),authChecking=$('#authChecking'),authError=$('#authError'),layout=$('#adminLayout');
 function showError(message){authError.textContent=message||'';authError.hidden=!message}
 function lock(message=''){
-  generation++;M.release();unlocked=false;token=null;content=undefined;publishedContent=undefined;publishedRevision=null;revision=null;edit=null;remote=false;publishing=false;
+  generation++;M.release();unlocked=false;token=null;content=undefined;publishedContent=undefined;draftBase=null;publishedRevision=null;revision=null;edit=null;remote=false;publishing=false;
   layout.hidden=true;layout.inert=true;if(dialog.open)dialog.close();panel.innerHTML='';fields.innerHTML='';
   $('#toast').hidden=true;authScreen.hidden=false;authChecking.hidden=true;authForm.hidden=false;authForm.reset();showError(message);
 }
@@ -219,8 +259,8 @@ async function unlock(session){
   const g=++generation;authForm.hidden=true;authChecking.hidden=false;authChecking.textContent='Загружаем каталог…';showError('');
   C.migrateDraft();try{await M.open(session.user_id)}catch(err){console.warn('ROLLONI: local photo storage unavailable',err.message)}const r=await C.published();if(g!==generation)return;
   if(!r.remote)throw Error('База недоступна. Попробуйте войти позже.');
-  publishedContent=r.content;publishedRevision=r.revision;const d=C.draft();content=d?.content||r.content;revision=d?(d.revision??(r.revision===0?0:null)):r.revision;remote=true;token=session.access_token;if(!currentChanges().rows.length)revision=publishedRevision;
-  if(!d||d.revision!==revision)C.save(content,revision);tab='products';search='';categoryFilter='';unlocked=true;environment();render();
+  const d=C.draft();content=d?.content||r.content;revision=d?(d.revision??(r.revision===0?0:null)):r.revision;draftBase=d?.base||(!d||revision===r.revision?r.content:null);remote=true;token=session.access_token;
+  synchronize(r);tab=needsSync()?'publish':'products';search='';categoryFilter='';unlocked=true;environment();render();
   layout.inert=false;layout.hidden=false;authScreen.hidden=true;
 }
 authForm.onsubmit=async ev=>{
@@ -232,7 +272,7 @@ authForm.onsubmit=async ev=>{
 $('#logoutBtn').onclick=async()=>{lock();try{await C.logout()}catch{showError('Вы вышли из редактора. Сервер не подтвердил завершение сессии.')}};
 async function recheck(){
   if(!unlocked||checking)return;checking=true;const g=generation;
-  try{const session=await C.verifySession();if(g!==generation)return;if(!session)lock('Сессия завершена или доступ отозван. Войдите снова.');else token=session.access_token}
+  try{const session=await C.verifySession();if(g!==generation)return;if(!session)lock('Сессия завершена или доступ отозван. Войдите снова.');else{token=session.access_token;if(tab==='publish'&&!publishing)void refreshPublished()}}
   finally{checking=false;}
 }
 window.addEventListener('focus',recheck);setInterval(recheck,60000);

@@ -16,3 +16,5 @@
 .picker-option[hidden],#addonChoices[hidden]{display:none!important}
 #addonChoices{grid-column:1/-1}
 @media(max-width:500px){.picker-list{grid-template-columns:1fr}}
+
+.sync-choice{display:grid;grid-template-columns:20px minmax(0,1fr);gap:12px;align-items:start;cursor:pointer}.sync-choice>input{margin-top:5px;accent-color:#087e76}.sync-choice:has(input:checked){border-color:#087e76;background:#f0faf7}.sync-values{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:8px;overflow-wrap:anywhere}.sync-values small{display:block;color:#63716c;margin-bottom:4px}.sync-values span{white-space:pre-wrap}@media(max-width:600px){.sync-values{grid-template-columns:1fr}}

@@ -127,7 +127,7 @@ refreshHeader();updateCart();
 })();
 /* Product details. Recipe and nutrition data are sample content only. */
 const productDialog=document.getElementById('productDialog'),detailScroll=document.getElementById('detailScroll');
-let detailKey=null,detailCount=1,detailReturn=null,previousOverflow='';
+let detailKey=null,detailCount=1,detailReturn=null,detailKeyboard=false,previousOverflow='';
 const detailExtraQuantities=new Map();
 function toggleFavorite(key){
  if(!items.has(key))return;
@@ -170,9 +170,9 @@ function renderDetailSections(p){
  document.getElementById('detailAllergens').innerHTML=allergens.length?'<div class="allergen-list">'+allergens.map(name=>'<span class="allergen-chip">'+esc(name)+'</span>').join('')+'</div>':'<p class="detail-missing">Brak danych o alergenach.</p>';
 }
 function refreshDetailQty(){const p=items.get(detailKey);document.getElementById('detailQty').textContent=detailCount;document.getElementById('detailMinus').disabled=detailCount<=1;document.getElementById('detailPlus').disabled=detailCount>=99;document.getElementById('detailTotal').textContent=money(p[3]*detailCount+extraCost())}
-function openProduct(key,trigger){
+function openProduct(key,trigger,keyboard=false){
  const p=items.get(key);if(!p||productDialog.open)return;
- detailKey=key;detailCount=1;detailExtraQuantities.clear();detailReturn=trigger||document.activeElement;
+ detailKey=key;detailCount=1;detailExtraQuantities.clear();detailReturn=trigger||document.activeElement;detailKeyboard=keyboard;
  const sample=[p[6].weight,p[6].energy];
  document.getElementById('productDialogTitle').textContent=p[0];
  document.getElementById('detailMeta').textContent=[p[1],...sample].filter(Boolean).join(' / ');
@@ -181,10 +181,10 @@ function openProduct(key,trigger){
  renderDetailSections(p);renderDetailExtras();refreshDetailQty();
  previousOverflow=document.body.style.overflow;document.body.style.overflow='hidden';productDialog.showModal();detailScroll.scrollTop=0;setupDetailRails();document.getElementById('detailClose').focus({preventScroll:true});
 }
-sections.addEventListener('click',e=>{const card=e.target.closest('[data-product]');if(!card||e.target.closest('[data-add],[data-favorite]'))return;openProduct(card.dataset.product,card.querySelector('.product-title'))});
+sections.addEventListener('click',e=>{const card=e.target.closest('[data-product]');if(!card||e.target.closest('[data-add],[data-favorite]'))return;openProduct(card.dataset.product,card.querySelector('.product-title'),e.detail===0)});
 document.getElementById('detailClose').addEventListener('click',()=>productDialog.close());
 productDialog.addEventListener('click',e=>{if(e.target===productDialog){const r=productDialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)productDialog.close()}});
-productDialog.addEventListener('close',()=>{document.body.style.overflow=previousOverflow;detailReturn?.focus({preventScroll:true});detailKey=null});
+productDialog.addEventListener('close',()=>{document.body.style.overflow=previousOverflow;detailReturn?.focus({preventScroll:true});if(!detailKeyboard&&document.activeElement===detailReturn)detailReturn.blur();detailKey=null});
 document.getElementById('detailMinus').addEventListener('click',()=>{if(detailCount>1){detailCount--;refreshDetailQty()}});
 document.getElementById('detailPlus').addEventListener('click',()=>{if(detailCount<99){detailCount++;refreshDetailQty()}});
 document.getElementById('detailFavorite').addEventListener('click',()=>toggleFavorite(detailKey));
@@ -206,7 +206,7 @@ function renderSearch(){
  searchResults.innerHTML='<h2 class="results-heading">'+(searchMode==='favorites'?'Ulubione':'Wyniki wyszukiwania')+' <small>'+results.length+'</small></h2>'+ (results.length?'<div class="cards search-grid">'+results.map(([key,p])=>'<article class="product" data-product="'+key+'"><div class="product-photo" role="img" aria-label="'+esc(p[0])+'">'+photoMarkup(key,p)+'</div><div class="product-body"><h3><button class="product-title" data-open-product="'+key+'">'+esc(p[0])+'</button></h3><p class="weight">'+esc(p[1])+'</p><p class="card-description">'+esc(p[2])+'</p><div class="product-bottom"><span class="price">'+p[3]+' <small>zł</small></span><div class="product-actions"><button class="favorite '+(favorites.includes(key)?'selected':'')+'" data-favorite="'+key+'" aria-pressed="'+favorites.includes(key)+'" aria-label="Ulubione: '+esc(p[0])+'">'+(favorites.includes(key)?'♥':'♡')+'</button><button class="add" data-add="'+key+'" '+(unavailable(p)?'disabled':'')+'>'+(unavailable(p)?'Niedostępne':'Do koszyka')+'</button></div></div></div></article>').join('')+'</div>':'<div class="empty-state">Nie znaleziono dań. Spróbuj innego hasła lub wróć do menu.</div>');
 }
 searchInput.addEventListener('input',renderSearch);
-searchResults.addEventListener('click',e=>{const card=e.target.closest('[data-product]');if(card&&!e.target.closest('[data-add],[data-favorite]'))openProduct(card.dataset.product,card.querySelector('.product-title'))});
+searchResults.addEventListener('click',e=>{const card=e.target.closest('[data-product]');if(card&&!e.target.closest('[data-add],[data-favorite]'))openProduct(card.dataset.product,card.querySelector('.product-title'),e.detail===0)});
 document.querySelector('#searchBtn').addEventListener('click',()=>{searchInput.scrollIntoView({block:'center',behavior:'smooth'});searchInput.focus({preventScroll:true})});
 document.querySelector('#favoritesBtn').addEventListener('click',()=>{searchMode=searchMode==='favorites'?'all':'favorites';renderSearch()});
 document.querySelector('#allProducts').addEventListener('click',resetSearch);
