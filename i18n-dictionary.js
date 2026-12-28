@@ -1624,5 +1624,15 @@ window.RolloniDictionary={
     "en": "Delivery and pickup information",
     "uk": "Інформація про доставку та самовивіз",
     "ru": "Информация о доставке и самовывозе"
+  },
+  "Wybierz adres z wyników lub punkt na mapie, aby sprawdzić strefę.": {
+    "en": "Choose an address from the results or a point on the map to check the delivery area.",
+    "uk": "Виберіть адресу з результатів або точку на карті, щоб перевірити зону доставки.",
+    "ru": "Выберите адрес из результатов или точку на карте, чтобы проверить зону доставки."
+  },
+  "Nie udało się załadować menu. Odśwież stronę.": {
+    "en": "Could not load the menu. Refresh the page.",
+    "uk": "Не вдалося завантажити меню. Оновіть сторінку.",
+    "ru": "Не удалось загрузить меню. Обновите страницу."
   }
 };
