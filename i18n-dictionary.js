@@ -725,6 +725,11 @@ window.RolloniDictionary={
     "uk": "Червона тема",
     "ru": "Красная тема"
   },
+  "Motyw pomarańczowy": {
+    "en": "Orange theme",
+    "uk": "Помаранчева тема",
+    "ru": "Оранжевая тема"
+  },
   "Motyw złoty": {
     "en": "Gold theme",
     "uk": "Золота тема",
