@@ -1,5 +1,5 @@
 {
-  "revision": 32,
+  "revision": 33,
   "products": {
     "sets-0": "menu/bratishka-obyknovennyi-sets-0/",
     "sets-1": "menu/tokyo-set-sets-1/",
@@ -40,7 +40,8 @@
     "extras-2": "menu/wasabi-extras-2/",
     "product-30fbdacdbe71462b83b32fe0bcbe6c86": "menu/dmytro-product-30fbdacdbe71462b83b32fe0bcbe6c86/",
     "product-00b963fab2294ad38e22e604d3473e82": "menu/sup-product-00b963fab2294ad38e22e604d3473e82/",
-    "product-4245bfb732c845429a1931820f6851fa": "menu/tom-yum-kurczak-product-4245bfb732c845429a1931820f6851fa/"
+    "product-4245bfb732c845429a1931820f6851fa": "menu/tom-yum-kurczak-product-4245bfb732c845429a1931820f6851fa/",
+    "product-f7e144ff083549fba7409bd0d590c3e3": "menu/tom-yum-krewetka-product-f7e144ff083549fba7409bd0d590c3e3/"
   },
   "categories": {
     "cat-155521fcb25344d7a9bf929dd5d77e16": "menu/kategorie/zupa-ramen-cat-155521fcb25344d7a9bf929dd5d77e16/",
@@ -115,6 +116,7 @@
     "menu/spicy-ebi-tempura-3/index.html",
     "menu/sup-product-00b963fab2294ad38e22e604d3473e82/index.html",
     "menu/tokyo-set-sets-1/index.html",
+    "menu/tom-yum-krewetka-product-f7e144ff083549fba7409bd0d590c3e3/index.html",
     "menu/tom-yum-kurczak-product-4245bfb732c845429a1931820f6851fa/index.html",
     "menu/wakame-salads-0/index.html",
     "menu/wasabi-extras-2/index.html",
