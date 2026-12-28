@@ -9,6 +9,15 @@
  const count=()=>{const n=Object.values(readCart()).reduce((a,v)=>a+(Number.isInteger(v)&&v>0?v:0),0);document.querySelectorAll('[data-seo-cart-count]').forEach(x=>x.textContent=n)};
  count();window.addEventListener('storage',e=>{if(e.key===key||e.key===null)count()});window.addEventListener('pageshow',count);
  const [r,manifest]=await Promise.all([RolloniContent.published(),fetch(new URL('seo-manifest.json',root),{cache:'no-cache'}).then(x=>x.ok?x.json():null).catch(()=>null)]);
+ // Support pages emitted by previously deployed SEO generators.
+ if(!window.RolloniI18n){
+  const loadScript=name=>new Promise((resolve,reject)=>{const script=document.createElement('script');script.src=new URL(name,root).href;script.onload=resolve;script.onerror=reject;document.head.append(script)});
+  try{await loadScript('i18n-dictionary.js?v=1');await loadScript('i18n.js?v=1');
+    const css=document.createElement('link');css.rel='stylesheet';css.href=new URL('style.css?v=25',root).href;document.head.insertBefore(css,document.querySelector('link[href*="seo-pages.css"]'));
+  }catch(err){console.warn('Language resources unavailable:',err.message)}
+ }
+ window.RolloniI18n?.setCatalog(r.content.settings.localeTranslations);
+ if(window.RolloniI18n)document.title=window.RolloniI18n.t(document.title);
  const cat=x=>r.content.categories.find(c=>c.id===x&&c.visible);
  const product=x=>r.content.products.find(p=>p.id===x&&p.visible&&cat(p.category));
  if(kind&&id&&r.remote&&manifest?.revision!==r.revision){

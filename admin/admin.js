@@ -1,7 +1,7 @@
 (async()=>{
 'use strict';
 const SEO=window.RolloniSEO, C=window.RolloniContent, M=window.RolloniMedia, e=C.esc, panel=document.querySelector('#panel'), dialog=document.querySelector('#editor'), form=document.querySelector('#editorForm'), fields=document.querySelector('#editorFields');
-const names={products:'Товары',categories:'Категории',ingredients:'Составляющие',allergens:'Аллергены',addons:'Добавки',banners:'Слайд-шоу',zones:'Зоны доставки',settings:'Настройки сайта',publish:'Публикация'};
+const names={products:'Товары',categories:'Категории',ingredients:'Составляющие',allergens:'Аллергены',addons:'Добавки',banners:'Слайд-шоу',zones:'Зоны доставки',settings:'Настройки сайта',translations:'Переводы',publish:'Публикация'};
 let tab='products',search='',categoryFilter='',content,publishedContent,draftBase=null,publishedRevision=null,revision=null,token=null,remote=false,edit=null,toastTimer,unlocked=false,checking=false,generation=0,publishing=false,publishMessage='';
 const $=s=>document.querySelector(s), id=prefix=>prefix+'-'+(crypto.randomUUID?.().replaceAll('-','')||Date.now().toString(36)+Math.random().toString(36).slice(2));
 const imagePath=x=>M.url(x)||(x.startsWith('data:')||x.startsWith('https:')?x:'../'+x);
@@ -180,7 +180,38 @@ function publishView(){
  '<div class="surface publish-card"><h2>SEO-страницы</h2><p>Обновляются из опубликованного каталога. Индексация: '+(SEO.canIndex(publishedContent.settings)?'включена':'выключена')+'.</p><button class="button secondary" data-action="seo-refresh" '+(publishing||!remote?'disabled':'')+'>Обновить SEO-страницы</button></div>'+
  '<details class="surface publish-card backup-card"><summary>Резервная копия и импорт</summary><div class="publish-actions"><button class="button secondary" data-action="export">Экспортировать каталог JSON</button><button class="button secondary" data-action="import" '+(publishing?'disabled':'')+'>Импорт</button>'+(C.recovery()?'<button class="button secondary" data-action="recovery">Скачать предыдущий черновик JSON</button>':'')+'</div></details>';
 }
-function render(){if(!unlocked)return;RolloniZonesAdmin.dispose();document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));$('#pageTitle').textContent=names[tab];({products,categories,ingredients:()=>registryRows('ingredients'),allergens:()=>registryRows('allergens'),addons,banners,zones:()=>RolloniZonesAdmin.mount({panel,settings:content.settings,save:rows=>persist({...content,settings:{...content.settings,deliveryZones:rows}}),notify,id,refresh:render}),settings,publish:publishView}[tab])()}
+
+function translations(){
+ const I=window.RolloniI18n,langs=['en','uk','ru'],sources=new Map(),add=(source,group)=>{
+  if(typeof source!=='string'||!source.trim())return;source=source.trim().normalize('NFC');if(!sources.has(source))sources.set(source,new Set());sources.get(source).add(group)
+ };
+ for(const c of content.categories)for(const k of ['name','quickName','seoDescription','seoAlt'])add(c[k],'Категории');
+ for(const p of content.products){for(const k of ['name','description','seoDescription','seoAlt'])add(p[k],p.category==='extras'?'Добавки':'Товары');for(const k of ['ingredients','allergens'])for(const x of C.splitList(p[k]))add(x,k==='ingredients'?'Составляющие':'Аллергены')}
+ for(const kind of ['ingredients','allergens'])for(const x of C.catalog(content,kind))add(x.name,kind==='ingredients'?'Составляющие':'Аллергены');
+ for(const b of content.banners)for(const k of ['title','subtitle','button'])add(b[k],'Слайд-шоу');
+ for(const k of ['phoneNote','city','about','delivery','footer','seoTitle','seoDescription'])add(content.settings[k],'Настройки сайта');
+ for(const p of content.settings.pickupLocations||[])add(p.name,'Пункты самовывоза');
+ for(const z of content.settings.deliveryZones||[])add(z.name,'Зоны доставки');
+ const current=new Map((content.settings.localeTranslations||[]).map(r=>[r.source,r]));
+ const rows=[...sources].sort((a,b)=>a[0].localeCompare(b[0],'pl'));const blank=new Map();
+ const suggestion=(s,lang)=>{const v=I.t(s,lang,blank);return v===s?'':v};
+ panel.innerHTML='<form class="surface form-surface" id="translationForm"><div class="toolbar"><div><b>Переводы сайта</b><p class="muted">Польский — исходный язык. В пустом поле используется готовый перевод, если он имеется, иначе исходный текст. Изменения попадут в черновик.</p></div><input id="translationSearch" class="search" type="search" placeholder="Поиск исходного текста" aria-label="Поиск исходного текста"></div><div class="translation-grid">'+rows.map(([s,groups],i)=>'<article class="translation-row" data-translation-index="'+i+'"><div class="translation-source"><small class="muted">'+e([...groups].join(' · '))+'</small><b lang="pl">'+e(s)+'</b></div><div class="translation-fields">'+langs.map(lang=>'<label class="field"><span>'+I.codes[lang]+'</span><textarea rows="2" maxlength="4000" lang="'+lang+'" data-translation-lang="'+lang+'" placeholder="'+e(suggestion(s,lang))+'">'+e(current.get(s)?.[lang]||'')+'</textarea></label>').join('')+'</div></article>').join('')+'</div><div class="form-bottom"><button class="button primary" type="submit">Сохранить переводы</button></div></form>';
+ const form=$('#translationForm');
+ $('#translationSearch').oninput=ev=>{const q=ev.target.value.toLocaleLowerCase();form.querySelectorAll('[data-translation-index]').forEach(x=>{const [s,g]=rows[Number(x.dataset.translationIndex)];x.hidden=!!q&&!(s+' '+[...g].join(' ')).toLocaleLowerCase().includes(q)})};
+ form.onsubmit=ev=>{
+  ev.preventDefault();const next=new Map(current);
+  for(const node of form.querySelectorAll('[data-translation-index]')){
+   const source=rows[Number(node.dataset.translationIndex)][0],entry={source};
+   for(const input of node.querySelectorAll('[data-translation-lang]')){const value=input.value.trim();if(value)entry[input.dataset.translationLang]=value}
+   if(Object.keys(entry).length>1)next.set(source,entry);else next.delete(source);
+  }
+  const settings={...content.settings},list=[...next.values()].sort((a,b)=>a.source.localeCompare(b.source,'pl'));
+  if(list.length)settings.localeTranslations=list;else delete settings.localeTranslations;
+  if(persist({...content,settings}))translations();
+ };
+}
+
+function render(){if(!unlocked)return;RolloniZonesAdmin.dispose();document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));$('#pageTitle').textContent=names[tab];({products,categories,ingredients:()=>registryRows('ingredients'),allergens:()=>registryRows('allergens'),addons,banners,zones:()=>RolloniZonesAdmin.mount({panel,settings:content.settings,save:rows=>persist({...content,settings:{...content.settings,deliveryZones:rows}}),notify,id,refresh:render}),settings,translations,publish:publishView}[tab])()}
 let fetchingPublished=false;
 async function refreshPublished(){
   if(!unlocked||fetchingPublished||publishing||dialog.open)return;fetchingPublished=true;const g=generation;

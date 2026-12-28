@@ -1,7 +1,7 @@
 /* Compute a minimal catalog delta and a human-readable publication list. */
 (function(root){
   'use strict';
-  const labels={name:'Название',category:'Категория',quantity:'Количество',description:'Описание',price:'Цена',image:'Фото',weight:'Вес',energy:'Калорийность',ingredients:'Состав',allergens:'Аллергены',protein:'Белки',fat:'Жиры',carbs:'Углеводы',salt:'Соль',extraIds:'Добавки',ingredientCatalog:'Справочник составляющих',allergenCatalog:'Справочник аллергенов',visible:'Видимость',available:'Доступность',newProduct:'Новинка',verified:'Информация проверена',quick:'Быстрый переход',quickName:'Подпись',title:'Заголовок',subtitle:'Подзаголовок',button:'Кнопка',brand:'Название',phone:'Телефон',phoneNote:'Подпись телефона',address:'Адрес',city:'Город',about:'О ресторане',delivery:'Доставка',pickupLocations:'Пункты самовывоза',deliveryZones:'Зоны доставки',seoSlug:'Адрес страницы',seoAlt:'Описание фото (ALT)',seoSiteUrl:'Основной URL',seoMapsUrl:'Google Maps',seoIndexEnabled:'Индексация',seoTitle:'SEO-заголовок',seoDescription:'SEO-описание',footer:'Подвал',logo:'Логотип',defaultCategoryImage:'Стандартное фото категорий',defaultProductImage:'Стандартное фото товаров',defaultIngredientImage:'Стандартное фото составляющих',defaultAddonImage:'Стандартное фото добавок'};
+  const labels={localeTranslations:'Переводы',name:'Название',category:'Категория',quantity:'Количество',description:'Описание',price:'Цена',image:'Фото',weight:'Вес',energy:'Калорийность',ingredients:'Состав',allergens:'Аллергены',protein:'Белки',fat:'Жиры',carbs:'Углеводы',salt:'Соль',extraIds:'Добавки',ingredientCatalog:'Справочник составляющих',allergenCatalog:'Справочник аллергенов',visible:'Видимость',available:'Доступность',newProduct:'Новинка',verified:'Информация проверена',quick:'Быстрый переход',quickName:'Подпись',title:'Заголовок',subtitle:'Подзаголовок',button:'Кнопка',brand:'Название',phone:'Телефон',phoneNote:'Подпись телефона',address:'Адрес',city:'Город',about:'О ресторане',delivery:'Доставка',pickupLocations:'Пункты самовывоза',deliveryZones:'Зоны доставки',seoSlug:'Адрес страницы',seoAlt:'Описание фото (ALT)',seoSiteUrl:'Основной URL',seoMapsUrl:'Google Maps',seoIndexEnabled:'Индексация',seoTitle:'SEO-заголовок',seoDescription:'SEO-описание',footer:'Подвал',logo:'Логотип',defaultCategoryImage:'Стандартное фото категорий',defaultProductImage:'Стандартное фото товаров',defaultIngredientImage:'Стандартное фото составляющих',defaultAddonImage:'Стандартное фото добавок'};
   const names={products:'Товары',categories:'Категории',banners:'Слайд-шоу',settings:'Настройки сайта'};
   const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
   const title=x=>x?.name||x?.title||x?.id||'Без названия';
@@ -14,6 +14,7 @@
     if(k==='available')return x?'В наличии':'Стоп-лист';
     if(k==='deliveryZones'&&Array.isArray(x))return x.map(z=>z.name+' · '+(z.enabled?'активна':'отключена')+' · '+z.fee+' zł · мин. '+z.minimum+' zł · бесплатно от '+(z.freeFrom??'—')+' · '+z.minMinutes+'–'+z.maxMinutes+' мин · '+(z.pickupId||'все рестораны')+' · цвет '+z.color+' · граница '+z.polygon.map(p=>p.join(',')).join(' / ')).join('; ')||'—';
     if(k==='pickupLocations'&&Array.isArray(x))return x.map(p=>[p.name,p.address,p.city,p.hours,p.point?'('+p.point.lat+', '+p.point.lng+')':''].filter(Boolean).join(' · ')).join('; ')||'—';
+    if(k==='localeTranslations'&&Array.isArray(x))return x.map(v=>v.source+' — '+['en','uk','ru'].filter(l=>v[l]).map(l=>l.toUpperCase()+': '+v[l]).join(' / ')).join('; ')||'—';
     if(Array.isArray(x))return x.map(v=>typeof v==='object'?v.name+(v.image?' — '+v.image:''):k==='extraIds'?(products.get(v)||v):v).join(', ')||'—';
     if(typeof x==='boolean')return x?'Да':'Нет';
     if(typeof x==='string'&&x.startsWith('data:image/'))return 'Встроенное фото';
@@ -45,6 +46,13 @@
     const settings={},details=[];
     for(const k of new Set([...Object.keys(base.settings),...Object.keys(draft.settings)])){
       if(same(base.settings[k],draft.settings[k]))continue;settings[k]=draft.settings[k]??null;
+      if(k==='localeTranslations'){
+        const a=new Map((base.settings[k]||[]).map(v=>[v.source,v])),b=new Map((draft.settings[k]||[]).map(v=>[v.source,v]));
+        for(const source of new Set([...a.keys(),...b.keys()])){
+          const changes=['en','uk','ru'].filter(l=>!same(a.get(source)?.[l],b.get(source)?.[l])).map(l=>({label:l==='uk'?'UA':l.toUpperCase(),before:a.get(source)?.[l]||'—',after:b.get(source)?.[l]||'—'}));
+          if(changes.length)rows.push({group:'Переводы',kind:'update',title:source,details:changes});
+        }continue;
+      }
       if(k!=='deliveryZones'){details.push(detail(k,base.settings[k],draft.settings[k]));continue}
       const a=base.settings[k]||[],b=draft.settings[k]||[],old=new Map(a.map(z=>[z.id,z])),next=new Map(b.map(z=>[z.id,z]));
       const zoneFields={name:'Название',color:'Цвет',enabled:'Активна',pickupId:'Ресторан',fee:'Стоимость доставки',minimum:'Минимальный заказ',freeFrom:'Бесплатная доставка от',minMinutes:'Время от (мин)',maxMinutes:'Время до (мин)',polygon:'Граница'};

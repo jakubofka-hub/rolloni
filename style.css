@@ -693,3 +693,20 @@ body{background:#fff}
 @media(min-width:861px){body.drawer-open.drawer-left .site-shell{margin-left:var(--drawer-width)}}
 @media(max-width:860px){body.drawer-open.drawer-left .site-shell{margin-left:0}.drawer[data-side=left]{box-shadow:8px 0 30px #0002}}
 @media(prefers-reduced-motion:reduce){.site-shell{transition:none}}
+
+
+/* Native language chooser, aligned with the menu trigger and current colour theme. */
+.language-switch{position:relative;flex:none;color:var(--theme-ink);font:inherit;z-index:42}
+.language-switch summary{list-style:none;display:flex;align-items:center;gap:5px;height:30px;padding:0 7px;border-radius:9px;cursor:pointer;font-size:13px;font-weight:700;white-space:nowrap;user-select:none}
+.language-switch summary::-webkit-details-marker{display:none}
+.language-switch summary:hover,.language-switch[open] summary{background:var(--theme-soft)}
+.language-switch summary:focus-visible,.language-options button:focus-visible{outline:2px solid var(--theme-primary);outline-offset:2px}
+.lang-chevron{font-size:13px;line-height:1}
+.language-options{position:absolute;top:calc(100% + 6px);left:0;min-width:190px;padding:5px;background:white;border:1px solid var(--theme-line);border-radius:11px;box-shadow:0 8px 24px #0002}
+.language-options button{display:flex;gap:9px;align-items:center;text-align:left;width:100%;border:0;border-radius:7px;padding:10px;background:white;color:var(--ink);font:inherit;font-size:14px;cursor:pointer;white-space:nowrap}
+.language-options button b{width:24px;color:var(--theme-ink);font-size:12px}
+.language-options button span:last-child:not(:nth-child(2)){margin-left:auto;color:var(--theme-primary)}
+.language-options button:hover,.language-options button[aria-pressed=true]{background:var(--theme-soft)}
+.seo-header .language-switch{margin-right:auto}.seo-header{flex-wrap:wrap}
+@container(max-width:540px){.utility-inner{gap:4px}.language-switch summary{padding:0 4px;gap:3px;font-size:12px}.language-switch summary svg{width:16px;height:16px}.lang-chevron{display:none}.header-phone{font-size:12px}.utility-inner .header-phone svg{display:none}}
+@media(max-width:360px){.utility-inner .theme-switch{gap:0;padding:1px}.utility-inner .theme-switch button{width:20px;height:20px;padding:2px}.utility-inner .header-phone{gap:1px;font-size:11px}}

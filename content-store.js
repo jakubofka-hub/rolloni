@@ -93,6 +93,15 @@
     const total=Math.round(subtotal*100),minimum=Math.round(zone.minimum*100),fee=zone.freeFrom!=null&&total>=Math.round(zone.freeFrom*100)?0:zone.fee;
     return {status:total<minimum?'minimum':'ok',fee,minimum:zone.minimum,missing:Math.max(0,minimum-total)/100,zone};
   }
+  function cleanTranslations(rows){
+    if(!Array.isArray(rows)||rows.length>5000)throw Error('Неверный формат переводов (максимум 5000 строк).');
+    const seen=new Set(),out=[];
+    for(const row of rows){
+      const source=text(row?.source,4000).trim().normalize('NFC');if(!source||seen.has(source))throw Error('Повторяющийся или пустой исходный текст перевода.');seen.add(source);
+      const entry={source};for(const lang of ['en','uk','ru']){const value=text(row?.[lang],4000).trim();if(value)entry[lang]=value}
+      if(Object.keys(entry).length>1)out.push(entry);
+    }return out;
+  }
   const clean=(raw)=>{
     if(!raw||raw.schema!==1||!Array.isArray(raw.categories)||!Array.isArray(raw.products)||!Array.isArray(raw.banners)||!raw.settings||typeof raw.settings!=='object')throw Error('Неверный формат каталога.');
     if(JSON.stringify(raw).length>MAX)throw Error('Каталог превышает 4 МБ. Уменьшите изображения или используйте ссылки.');
@@ -124,6 +133,7 @@
         return {id:x.id,name:text(x.name,160).trim(),address:text(x.address,300).trim(),city:text(x.city,160).trim(),hours:text(x.hours,120).trim(),point:point?{lat:point.lat,lng:point.lng}:null};
       });
     }
+    if(s.localeTranslations!=null){const rows=cleanTranslations(s.localeTranslations);if(rows.length)settings.localeTranslations=rows;}
     if(s.deliveryZones!=null)settings.deliveryZones=cleanDeliveryZones(s.deliveryZones,settings.pickupLocations||[]);
     const cleaned={schema:1,categories,products,banners,settings};root.RolloniSEO?.checkSlugs(cleaned);return cleaned;
   };

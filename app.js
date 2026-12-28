@@ -7,6 +7,7 @@ if(preview){try{await RolloniMedia.open(previewSession.user_id)}catch(err){conso
 if(previewRequested&&!preview){const u=new URL(location.href);u.searchParams.delete('preview');history.replaceState(null,'',u)}
 const draft=preview?contentStore.draft():null;
 const publishedState=await contentStore.published();const cms=draft?draft.content:publishedState.content;
+const I=window.RolloniI18n;I?.setCatalog(cms.settings.localeTranslations);const tr=value=>I?I.t(value):value;
 const SEO=window.RolloniSEO,seoManifest=await fetch('seo-manifest.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).catch(()=>null);
 const queryProduct=id=>'?'+new URLSearchParams({...preview?{preview:'1'}:{},product:id});
 const liveProductPath=p=>!preview&&seoManifest?.revision===publishedState.revision&&seoManifest?.products?.[p.id]===SEO.productPath(p)?SEO.productPath(p):'';
@@ -21,7 +22,7 @@ const productMeta=p=>[p[1],p[6].weight,p[6].energy].filter(Boolean).join(' / ');
 const imageSource=src=>preview?(RolloniMedia.url(src)||src):src;
 const bgStyle=src=>src?' style="background-image:url(&quot;'+esc(imageSource(src))+'&quot;)"':'';
 const s=cms.settings;
-document.title=s.seoTitle||s.brand||'Rolloni.pl';
+document.title=tr(s.seoTitle||s.brand||'Rolloni.pl');
 document.querySelector('meta[name=description]').content=s.seoDescription;
 document.querySelector('.header-phone span').textContent=s.phone;
 document.querySelector('.header-phone small').textContent=s.phoneNote;
@@ -35,7 +36,7 @@ if(preview){const notice=document.createElement('a');notice.href='admin/';notice
 document.querySelector('.quick-links').innerHTML=visibleCategories.filter(c=>c.quick).map(c=>{const src=contentStore.resolveImage(s,'category',c.image);return '<button data-go="'+esc(c.id)+'" class="quick-link"><span class="photo '+(src?'category-photo':'photo-missing')+'"'+bgStyle(src)+' aria-hidden="true"></span><span>'+esc(c.quickName||c.name)+'</span></button>'}).join('');
 document.querySelector('.quick-links').hidden=!visibleCategories.some(c=>c.quick);
 const publishedBanners=cms.banners.filter(b=>b.visible);
-document.getElementById('promoTrack').innerHTML=publishedBanners.map((b,i)=>'<article class="promo p'+(i+1)+'" data-slide="'+i+'"><div class="promo-img photo '+(b.image?'cms-banner-image':'photo-missing')+'"'+bgStyle(b.image)+'></div><div class="promo-copy"><small>'+esc(b.subtitle)+'</small><h2>'+esc(b.title).replace(/\n/g,'<br>')+'</h2>'+(categoryIds.has(b.category)&&b.button?'<button data-go="'+esc(b.category)+'">'+esc(b.button)+'</button>':'')+'</div></article>').join('');
+document.getElementById('promoTrack').innerHTML=publishedBanners.map((b,i)=>'<article class="promo p'+(i+1)+'" data-slide="'+i+'"><div class="promo-img photo '+(b.image?'cms-banner-image':'photo-missing')+'"'+bgStyle(b.image)+'></div><div class="promo-copy"><small>'+esc(b.subtitle)+'</small><h2>'+esc(tr(b.title)).replace(/\n/g,'<br>')+'</h2>'+(categoryIds.has(b.category)&&b.button?'<button data-go="'+esc(b.category)+'">'+esc(b.button)+'</button>':'')+'</div></article>').join('');
 document.querySelector('.promo-carousel').hidden=!publishedBanners.length;
 if(publishedBanners.length===1){document.querySelector('.promo-carousel').classList.add('single-promo');document.getElementById('promoPrev').hidden=true;document.getElementById('promoNext').hidden=true;}
 const categories=document.getElementById('categories'),compactCategories=document.getElementById('compactCategories'),sections=document.getElementById('sections'),items=new Map(),pages={};let cart={};try{cart=JSON.parse(localStorage.getItem((preview?'rolloni-preview-cart':'atelier-cart'))||'{}')||{}}catch{};let drawerType='',prevFocus;
@@ -197,7 +198,7 @@ function openProduct(key,trigger,keyboard=false){
 }
 function handleProductClick(e){const card=e.target.closest('[data-product]');if(!card||e.target.closest('[data-add],[data-favorite]')||modified(e))return;const link=e.target.closest('[data-open-product]');if(link)e.preventDefault();openProduct(card.dataset.product,card.querySelector('.product-title'),e.detail===0)}
 sections.addEventListener('click',handleProductClick);
-document.getElementById('detailShare').addEventListener('click',async e=>{const url=e.currentTarget.dataset.url;if(!url)return;try{if(navigator.share){await navigator.share({title:items.get(detailKey)?.[0]||'ROLLONI',url});return}await navigator.clipboard.writeText(url);toast('Skopiowano link')}catch(err){if(err.name!=='AbortError')window.prompt('Skopiuj link',url)}});
+document.getElementById('detailShare').addEventListener('click',async e=>{const url=e.currentTarget.dataset.url;if(!url)return;try{if(navigator.share){await navigator.share({title:items.get(detailKey)?.[0]||'ROLLONI',url});return}await navigator.clipboard.writeText(url);toast('Skopiowano link')}catch(err){if(err.name!=='AbortError')window.prompt(tr('Skopiuj link'),url)}});
 document.getElementById('detailClose').addEventListener('click',()=>productDialog.close());
 productDialog.addEventListener('click',e=>{if(e.target===productDialog){const r=productDialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)productDialog.close()}});
 productDialog.addEventListener('close',()=>{document.body.style.overflow=previousOverflow;detailReturn?.focus({preventScroll:true});if(!detailKeyboard&&document.activeElement===detailReturn)detailReturn.blur();if(!preview){const u=new URL(location.href);u.searchParams.delete('product');history.replaceState(null,'',u)}detailKey=null});
@@ -225,7 +226,7 @@ function renderSearch(){
  const q=normalizeText(searchInput.value.trim()),filter=searchMode==='favorites'||q;
  sections.hidden=!!filter;searchResults.hidden=!filter;document.querySelector('#favoritesBtn').classList.toggle('filter-active',searchMode==='favorites');
  if(!filter)return;
- const results=[...items].filter(([key,p])=>(searchMode!=='favorites'||favorites.includes(key))&&(!q||normalizeText(p[0]+' '+p[2]).includes(q)));
+ const results=[...items].filter(([key,p])=>(searchMode!=='favorites'||favorites.includes(key))&&(!q||normalizeText([p[0],p[2],p[6].ingredients,tr(p[0]),tr(p[2]),tr(p[6].ingredients)].join(' ')).includes(q)));
  searchResults.innerHTML='<h2 class="results-heading">'+(searchMode==='favorites'?'Ulubione':'Wyniki wyszukiwania')+' <small>'+results.length+'</small></h2>'+ (results.length?'<div class="cards search-grid">'+results.map(([key,p])=>'<article class="product" data-product="'+key+'"><div class="product-photo" role="img" aria-label="'+esc(p[0])+'">'+photoMarkup(key,p)+'</div><div class="product-body"><h3><a href="'+esc(productHref(p[6]))+'" class="product-title" data-open-product="'+key+'">'+esc(p[0])+'</a></h3><p class="weight">'+esc(p[1])+'</p><p class="card-description">'+esc(p[2])+'</p><div class="product-bottom"><span class="price">'+p[3]+' <small>zł</small></span><div class="product-actions"><button class="favorite '+(favorites.includes(key)?'selected':'')+'" data-favorite="'+key+'" aria-pressed="'+favorites.includes(key)+'" aria-label="Ulubione: '+esc(p[0])+'">'+(favorites.includes(key)?'♥':'♡')+'</button><button class="add" data-add="'+key+'" '+(unavailable(p)?'disabled':'')+'>'+(unavailable(p)?'Niedostępne':'Do koszyka')+'</button></div></div></div></article>').join('')+'</div>':'<div class="empty-state">Nie znaleziono dań. Spróbuj innego hasła lub wróć do menu.</div>');
 }
 searchInput.addEventListener('input',renderSearch);
