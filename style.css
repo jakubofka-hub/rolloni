@@ -799,3 +799,8 @@ body{background:#fff}
 
 @media(max-width:420px){.compact-header .theme-switch--compact{gap:0;padding:2px}.compact-header .theme-switch button{width:19px;height:19px;padding:2px}.compact-header .theme-switch button::before{width:14px;height:14px;font-size:10px}}
 @media(max-width:360px){.utility-inner .theme-switch{gap:0;padding:1px}.utility-inner .theme-switch button{width:18px;height:18px;padding:2px}.utility-inner .theme-switch button::before{width:13px;height:13px;font-size:10px}.compact-header .top .brand .brand-logo{max-width:83px}}
+
+/* Reuse the header shopping bag in cards and related products. */
+svg.bag-icon{display:inline-block;width:18px;height:18px;flex:0 0 18px;vertical-align:middle;pointer-events:none}
+@media(max-width:1020px){.product svg.bag-icon{display:inline-block;width:16px;height:16px;flex-basis:16px}}
+@media(max-width:560px){.product svg.bag-icon{width:14px;height:14px;flex-basis:14px}.product .add-label{white-space:normal;text-align:center;line-height:1.15}}

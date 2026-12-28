@@ -15,7 +15,7 @@
  if(!window.RolloniI18n){
   const loadScript=name=>new Promise((resolve,reject)=>{const script=document.createElement('script');script.src=new URL(name,root).href;script.onload=resolve;script.onerror=reject;document.head.append(script)});
   try{await loadScript('i18n-dictionary.js?v=5');await loadScript('i18n.js?v=3');
-    const css=document.createElement('link');css.rel='stylesheet';css.href=new URL('style.css?v=30',root).href;document.head.insertBefore(css,document.querySelector('link[href*="seo-pages.css"]'));
+    const css=document.createElement('link');css.rel='stylesheet';css.href=new URL('style.css?v=31',root).href;document.head.insertBefore(css,document.querySelector('link[href*="seo-pages.css"]'));
   }catch(err){console.warn('Language resources unavailable:',err.message)}
  }
  window.RolloniI18n?.setCatalog(r.content.settings.localeTranslations);
@@ -41,7 +41,7 @@
     const e=C.esc,heading=recs.every(x=>x.category===p.category)?'Inne produkty z kategorii':'Polecane produkty';
     const section=document.createElement('section');section.className='seo-related';section.setAttribute('aria-label',heading);
     const card=x=>{const src=C.filePath(C.resolveImage(r.content.settings,x.category==='extras'?'addon':'product',x.image)),path=manifest?.products?.[x.id];const ordinary=new URL(root.href);ordinary.searchParams.set('product',x.id);const href=typeof path==='string'&&/^menu\/[a-z0-9-]+\/$/.test(path)?new URL(path,root).href:ordinary.href;
-     return '<article class="seo-card"><a href="'+e(href)+'">'+(src?'<img class="seo-photo" src="'+e(new URL(src,root).href)+'" alt="'+e(x.seoAlt||x.name)+'" width="600" height="600" loading="lazy" decoding="async">':'<div class="seo-photo seo-no-photo" role="img" aria-label="Brak zdjęcia"></div>')+'<h2>'+e(x.name)+'</h2></a><p>'+e([x.quantity,x.weight].filter(Boolean).join(' · '))+'</p><p>'+e(x.description)+'</p><div class="seo-card-bottom"><strong>'+e(Number(x.price).toFixed(2).replace('.',',')+' zł')+'</strong><a class="add seo-card-add" data-seo-add="'+e(x.id)+'" href="'+e(ordinary.href)+'" aria-label="Dodaj '+e(x.name)+' do koszyka"><span class="bag-icon" aria-hidden="true">▱</span><span>Do koszyka</span></a></div></article>'};
+     return '<article class="seo-card"><a href="'+e(href)+'">'+(src?'<img class="seo-photo" src="'+e(new URL(src,root).href)+'" alt="'+e(x.seoAlt||x.name)+'" width="600" height="600" loading="lazy" decoding="async">':'<div class="seo-photo seo-no-photo" role="img" aria-label="Brak zdjęcia"></div>')+'<h2>'+e(x.name)+'</h2></a><p>'+e([x.quantity,x.weight].filter(Boolean).join(' · '))+'</p><p>'+e(x.description)+'</p><div class="seo-card-bottom"><strong>'+e(Number(x.price).toFixed(2).replace('.',',')+' zł')+'</strong><a class="add seo-card-add" data-seo-add="'+e(x.id)+'" href="'+e(ordinary.href)+'" aria-label="Dodaj '+e(x.name)+' do koszyka"><svg class="bag-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14l2 13H3L5 8Z"/><path d="M9 10V6a3 3 0 0 1 6 0v4"/></svg><span>Do koszyka</span></a></div></article>'};
     section.innerHTML='<h2>'+heading+'</h2><div class="seo-grid seo-related-grid">'+recs.map(card).join('')+'</div>';detail.after(section);
    }
   }
