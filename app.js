@@ -10,6 +10,7 @@ const publishedState=await contentStore.published();const cms=draft?draft.conten
 contentStore.applyLogo(cms.settings,src=>preview?(RolloniMedia.url(src)||src):src);
 document.querySelector('.top .brand')?.setAttribute('aria-label',cms.settings.brand+', strona główna');
 const I=window.RolloniI18n;I?.setCatalog(cms.settings.localeTranslations);const tr=value=>I?I.t(value):value;
+window.RolloniSocial?.render(cms.settings);
 const SEO=window.RolloniSEO,seoManifest=await fetch('seo-manifest.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).catch(()=>null);
 const queryProduct=id=>'?'+new URLSearchParams({...preview?{preview:'1'}:{},product:id});
 const liveProductPath=p=>!preview&&seoManifest?.revision===publishedState.revision&&seoManifest?.products?.[p.id]===SEO.productPath(p)?SEO.productPath(p):'';

@@ -146,8 +146,24 @@
     }
     if(s.localeTranslations!=null){const rows=cleanTranslations(s.localeTranslations);if(rows.length)settings.localeTranslations=rows;}
     if(s.deliveryZones!=null)settings.deliveryZones=cleanDeliveryZones(s.deliveryZones,settings.pickupLocations||[]);
+    if(s.socialLinks!=null)settings.socialLinks=socialLinks(s);
     const cleaned={schema:1,categories,products,banners,settings};root.RolloniSEO?.checkSlugs(cleaned);return cleaned;
   };
+  const socialNetworks=Object.freeze({instagram:{label:'Instagram',hosts:['instagram.com']},facebook:{label:'Facebook',hosts:['facebook.com','fb.com','fb.me']},youtube:{label:'YouTube',hosts:['youtube.com','youtu.be']},telegram:{label:'Telegram',hosts:['t.me','telegram.me','telegram.dog']}});
+  function socialUrl(network,value){
+    if(!Object.hasOwn(socialNetworks,network)||typeof value!=='string'||value.length>512)return '';
+    try{const u=new URL(value.trim());if(u.protocol==='https:'&&!u.username&&!u.password&&!u.port&&socialNetworks[network].hosts.some(h=>u.hostname===h||u.hostname.endsWith('.'+h)))return u.href}catch{}
+    return '';
+  }
+  function socialLinks(settings){
+    const rows=[],seen=new Set();
+    if(Array.isArray(settings?.socialLinks))for(const x of settings.socialLinks){
+      if(!x||typeof x.id!=='string'||!Object.hasOwn(socialNetworks,x.id)||seen.has(x.id))continue;
+      seen.add(x.id);rows.push({id:x.id,url:socialUrl(x.id,x.url),enabled:x.enabled!==false});
+    }
+    for(const id of Object.keys(socialNetworks))if(!seen.has(id))rows.push({id,url:'',enabled:true});
+    return rows;
+  }
   const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const publicKey=k=>{if(typeof k!=='string')return false;if(k.startsWith('sb_publishable_'))return true;try{return JSON.parse(atob(k.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))).role==='anon'}catch{return false}};
   const cfg=()=>{const c=root.ROLLONI_CONFIG||{};try{const u=new URL(c.supabaseUrl);if(u.protocol==='https:'&&publicKey(c.publishableKey))return {url:u.origin,key:c.publishableKey}}catch{}return null};
@@ -227,5 +243,5 @@
   }
   async function publishSeo(token){if(!token)throw Error("Войдите как администратор.");return request("/functions/v1/rolloni-publish-seo",{method:"POST",token,timeoutMs:100000,headers:{"Content-Type":"application/json"},body:"{}"})}
   async function translate(body,token){if(!token)throw Error('Войдите как администратор.');return request('/functions/v1/rolloni-translate',{method:'POST',token,timeoutMs:80000,headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})}
-  root.RolloniContent={translate,publishSeo,clean,applyLogo,cleanDeliveryZones,zoneContains,deliveryQuote,esc,image,filePath,defaultImageKeys,resolveImage,splitList,nameKey,catalogKey,catalog,productExtraIds,assertFilePaths,draft,save,backupDraft,recovery,clear,defaults,published,configured:()=>!!cfg(),login,isAdmin,verifySession,logout,forgetSession,migrateDraft,publishDelta,uploadMedia};
+  root.RolloniContent={socialNetworks,socialLinks,socialUrl,translate,publishSeo,clean,applyLogo,cleanDeliveryZones,zoneContains,deliveryQuote,esc,image,filePath,defaultImageKeys,resolveImage,splitList,nameKey,catalogKey,catalog,productExtraIds,assertFilePaths,draft,save,backupDraft,recovery,clear,defaults,published,configured:()=>!!cfg(),login,isAdmin,verifySession,logout,forgetSession,migrateDraft,publishDelta,uploadMedia};
 })(window);

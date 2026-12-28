@@ -1,5 +1,7 @@
 /* Polish source strings and built-in translations. Product names may be edited in the CMS. */
 window.RolloniDictionary={
+  "Media społecznościowe":{"en":"Social media","uk":"Соціальні мережі","ru":"Социальные сети"},
+  "Link nie został ustawiony":{"en":"Link not configured","uk":"Посилання не налаштовано","ru":"Ссылка не настроена"},
   "Menu": {
     "en": "Menu",
     "uk": "Меню",

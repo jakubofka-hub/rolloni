@@ -1,7 +1,7 @@
 (async()=>{
 'use strict';
 const SEO=window.RolloniSEO, C=window.RolloniContent, M=window.RolloniMedia, e=C.esc, panel=document.querySelector('#panel'), dialog=document.querySelector('#editor'), form=document.querySelector('#editorForm'), fields=document.querySelector('#editorFields');
-const names={products:'Товары',categories:'Категории',ingredients:'Составляющие',allergens:'Аллергены',addons:'Добавки',banners:'Слайд-шоу',pickups:'Пункты самовывоза',zones:'Зоны доставки',settings:'Настройки сайта',translations:'Переводы',publish:'Публикация'};
+const names={products:'Товары',categories:'Категории',ingredients:'Составляющие',allergens:'Аллергены',addons:'Добавки',banners:'Слайд-шоу',pickups:'Пункты самовывоза',zones:'Зоны доставки',social:'Социальные сети',settings:'Настройки сайта',translations:'Переводы',publish:'Публикация'};
 let tab='products',search='',categoryFilter='',content,publishedContent,draftBase=null,publishedRevision=null,revision=null,token=null,remote=false,edit=null,toastTimer,unlocked=false,checking=false,generation=0,publishing=false,publishMessage='';
 const $=s=>document.querySelector(s), id=prefix=>prefix+'-'+(crypto.randomUUID?.().replaceAll('-','')||Date.now().toString(36)+Math.random().toString(36).slice(2));
 const imagePath=x=>M.url(x)||(x.startsWith('data:')||x.startsWith('https:')?x:'../'+x);
@@ -242,7 +242,17 @@ function translations(){
  draw();
 }
 
-function render(){if(!unlocked)return;RolloniZonesAdmin.dispose();RolloniPickupsAdmin.dispose();document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));$('#pageTitle').textContent=names[tab];({products,categories,ingredients:()=>registryRows('ingredients'),allergens:()=>registryRows('allergens'),addons,banners,pickups:()=>RolloniPickupsAdmin.mount({panel,settings:content.settings,save:rows=>persist({...content,settings:{...content.settings,pickupLocations:rows}}),notify,id,refresh:render}),zones:()=>RolloniZonesAdmin.mount({panel,settings:content.settings,save:rows=>persist({...content,settings:{...content.settings,deliveryZones:rows}}),notify,id,refresh:render}),settings,translations,publish:publishView}[tab])()}
+function social(){
+ const rows=C.socialLinks(content.settings);
+ panel.innerHTML='<form class="surface form-surface" id="socialForm"><p class="muted">Укажите ссылки на свои страницы. Пустая ссылка отображается как неактивная иконка; скрытые соцсети не показываются.</p><div id="socialRows"></div><div class="form-bottom"><button class="button primary" type="submit">Сохранить соцсети</button></div></form>';
+ const form=document.querySelector('#socialForm'),list=document.querySelector('#socialRows');
+ const read=()=>{for(const r of rows){r.url=form.elements['url-'+r.id].value.trim();r.enabled=form.elements['show-'+r.id].checked}};
+ const draw=()=>{list.innerHTML=rows.map((r,i)=>'<div class="social-admin-row"><span class="social-admin-icon">'+RolloniSocial.icon(r.id)+'</span><label class="field"><span>'+C.socialNetworks[r.id].label+'</span><input type="url" maxlength="512" name="url-'+r.id+'" value="'+e(r.url)+'" placeholder="https://…"></label><label class="check-row"><input type="checkbox" name="show-'+r.id+'" '+(r.enabled?'checked':'')+'> Показывать</label><div class="social-order"><button type="button" class="icon-button" data-social-move="-1" data-index="'+i+'" aria-label="Выше" '+(!i?'disabled':'')+'>↑</button><button type="button" class="icon-button" data-social-move="1" data-index="'+i+'" aria-label="Ниже" '+(i===rows.length-1?'disabled':'')+'>↓</button></div></div>').join('')};
+ list.onclick=ev=>{const b=ev.target.closest('[data-social-move]');if(!b)return;read();const i=Number(b.dataset.index),j=i+Number(b.dataset.socialMove);if(j<0||j>=rows.length)return;[rows[i],rows[j]]=[rows[j],rows[i]];draw()};
+ form.onsubmit=ev=>{ev.preventDefault();read();for(const r of rows){if(r.url&&!C.socialUrl(r.id,r.url)){notify('Укажите HTTPS-ссылку на '+C.socialNetworks[r.id].label+'.',true);form.elements['url-'+r.id].focus();return}}if(persist({...content,settings:{...content.settings,socialLinks:rows}}))render()};
+ draw();
+}
+function render(){if(!unlocked)return;RolloniZonesAdmin.dispose();RolloniPickupsAdmin.dispose();document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));$('#pageTitle').textContent=names[tab];({products,categories,ingredients:()=>registryRows('ingredients'),allergens:()=>registryRows('allergens'),addons,banners,pickups:()=>RolloniPickupsAdmin.mount({panel,settings:content.settings,save:rows=>persist({...content,settings:{...content.settings,pickupLocations:rows}}),notify,id,refresh:render}),zones:()=>RolloniZonesAdmin.mount({panel,settings:content.settings,save:rows=>persist({...content,settings:{...content.settings,deliveryZones:rows}}),notify,id,refresh:render}),settings,social,translations,publish:publishView}[tab])()}
 let fetchingPublished=false;
 async function refreshPublished(){
   if(!unlocked||fetchingPublished||publishing||dialog.open)return;fetchingPublished=true;const g=generation;

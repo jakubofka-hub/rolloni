@@ -1,15 +1,23 @@
-/* Decorative chef and blank social scroll: confined to the outer left gutter. */
-@media (min-width:1600px) and (min-height:420px) {
-  body:not(.drawer-open)::before {
-    content:"";
-    position:fixed;
-    top:clamp(120px,16vh,172px);
-    left:0;
-    width:min(340px,calc((100vw - 1390px)/2 - 8px),calc((100vh - clamp(120px,16vh,172px) - 24px)/2));
-    aspect-ratio:1/2;
-    background:url("assets/chef-scroll.webp") left top / contain no-repeat;
-    opacity:.8;
-    pointer-events:none;
-    z-index:0;
-  }
+/* The sign and its live controls share one aspect-ratio box. */
+.social-rail{display:none}
+.social-footer{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;padding-top:24px;padding-bottom:4px}
+.social-footer[hidden]{display:none!important}
+.social-link{display:grid;place-items:center;aspect-ratio:1;--social-icon-cutout:#fff;border:1px solid var(--theme-line,#e8d8ec);border-radius:50%;background:#fff;color:var(--theme-primary,#922ba7);flex:none;text-decoration:none;transition:background .16s,color .16s,transform .16s;box-shadow:0 2px 6px #71377b12}
+.social-link svg{width:58%;height:58%;display:block}
+.social-footer .social-link{width:44px}
+a.social-link:hover{--social-icon-cutout:var(--theme-primary,#922ba7);background:var(--theme-primary,#922ba7);color:white;transform:scale(1.07)}
+.social-link[aria-disabled=true]{opacity:.64;cursor:default}
+@media(min-width:1600px) and (min-height:420px){
+ .social-rail{display:block;position:fixed;top:clamp(120px,16vh,172px);left:0;width:min(340px,calc((100vw - 1390px)/2 - 8px),calc((100vh - clamp(120px,16vh,172px) - 24px)/2));aspect-ratio:1/2;pointer-events:none;z-index:2;container-type:inline-size}
+ .social-rail::before{content:"";position:absolute;inset:0;background:url("assets/chef-scroll.webp") left top / contain no-repeat;opacity:.8}
+ .social-scroll-links{position:absolute;top:35%;bottom:3.5%;left:30.3%;right:31.7%;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:clamp(3px,4.5cqw,18px)}
+ .social-scroll-links .social-link{width:min(68%,56px)}
+ .social-scroll-links a.social-link{pointer-events:auto}
+ body:not(.drawer-open) .social-footer{display:none}
+ body.drawer-open .social-rail{display:none}
+ /* When the gutter is too narrow for a comfortable target, retain footer links. */
 }
+@media(min-width:1600px) and (max-width:1759px), (min-width:1600px) and (max-height:620px){
+ body:not(.drawer-open) .social-footer:not([hidden]){display:flex}
+}
+@media(prefers-reduced-motion:reduce){.social-link{transition:none}}

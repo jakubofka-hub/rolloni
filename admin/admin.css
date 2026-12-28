@@ -58,3 +58,5 @@
 /* The admin uses the same permanent orchid palette and configured brand as the store. */
 [data-site-logo]:not([src]){visibility:hidden}
 input[type=checkbox],input[type=radio]{accent-color:var(--accent)}
+
+.social-admin-row{display:grid;grid-template-columns:44px minmax(0,1fr) max-content max-content;gap:14px;align-items:center;padding:15px 0;border-bottom:1px solid var(--line,#e8e0ec)}.social-admin-icon{display:grid;place-items:center;width:42px;height:42px;color:var(--accent,#922ba7);background:#f5ebf7;border-radius:12px}.social-admin-icon svg{width:25px;height:25px}.social-order{display:flex;gap:5px}.social-admin-row .check-row{white-space:nowrap}.social-admin-row .icon-button:disabled{opacity:.35;cursor:default}@media(max-width:680px){.social-admin-row{grid-template-columns:44px minmax(0,1fr) max-content;gap:9px}.social-admin-row .field{grid-column:2/-1}.social-admin-row .check-row{grid-column:2}.social-order{grid-column:3}}
