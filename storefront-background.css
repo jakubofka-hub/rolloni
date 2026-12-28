@@ -1,0 +1,15 @@
+/* Decorative chef illustration: confined to the outer left gutter. */
+@media (min-width:1600px) {
+  body:not(.drawer-open)::before {
+    content:"";
+    position:fixed;
+    top:clamp(150px,22vh,240px);
+    left:0;
+    width:min(340px,calc((100vw - 1390px)/2 - 8px));
+    aspect-ratio: 0.76;
+    background:url("assets/chef-background.webp") left center / auto 100% no-repeat;
+    opacity:.8;
+    pointer-events:none;
+    z-index:0;
+  }
+}
