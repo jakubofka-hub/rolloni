@@ -43,7 +43,20 @@ const categories=document.getElementById('categories'),compactCategories=documen
 const money=x=>x.toFixed(2).replace('.',',')+' zł';
 for(const [id,title,products] of data){categories.insertAdjacentHTML('beforeend',`<a href="${esc(categoryHref(visibleCategories.find(c=>c.id===id)))}" data-cat="${id}">${esc(title)}</a>`);sections.insertAdjacentHTML('beforeend',`<section class="section" id="${id}"><div class="section-heading"><h2><a class="category-page-link" href="${esc(categoryHref(visibleCategories.find(c=>c.id===id)))}">${esc(title)}</a></h2></div><div class="cards" id="cards-${id}"></div></section>`);products.forEach(p=>items.set(p[5],p));pages[id]=0}
 compactCategories.innerHTML=categories.innerHTML;
-compactCategories.addEventListener('wheel',e=>{if(compactCategories.scrollWidth>compactCategories.clientWidth&&Math.abs(e.deltaY)>Math.abs(e.deltaX)){const before=compactCategories.scrollLeft;compactCategories.scrollLeft+=e.deltaY;if(compactCategories.scrollLeft!==before)e.preventDefault()}},{passive:false});
+const compactCategoryRail=document.getElementById('compactCategoryRail'),backToTop=document.getElementById('backToTop');
+const reducedNavigationMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
+function setupCategoryNavigation(nav){
+ const rail=nav.parentElement,prev=rail.querySelector('[data-category-scroll="-1"]'),next=rail.querySelector('[data-category-scroll="1"]');
+ const update=()=>{const max=Math.max(0,nav.scrollWidth-nav.clientWidth),visible=nav.clientWidth>0;prev.disabled=!visible||nav.scrollLeft<=2;next.disabled=!visible||nav.scrollLeft>=max-2};
+ const move=direction=>{nav.scrollBy({left:direction*Math.max(1,Math.floor(nav.clientWidth*.8)),behavior:reducedNavigationMotion.matches?'instant':'smooth'});update()};
+ prev.addEventListener('click',()=>move(-1));next.addEventListener('click',()=>move(1));
+ nav.addEventListener('scroll',update,{passive:true});
+ nav.addEventListener('wheel',e=>{if(nav.scrollWidth>nav.clientWidth&&Math.abs(e.deltaY)>Math.abs(e.deltaX)){const before=nav.scrollLeft;nav.scrollLeft+=e.deltaY;if(nav.scrollLeft!==before)e.preventDefault()}},{passive:false});
+ const observer=new ResizeObserver(update);observer.observe(nav);for(const child of nav.children)observer.observe(child);
+ update();return update;
+}
+const updateCategoryArrows=[setupCategoryNavigation(categories),setupCategoryNavigation(compactCategories)];
+backToTop.addEventListener('click',e=>{if(e.detail===0)document.querySelector('.top .brand')?.focus({preventScroll:true});window.scrollTo({top:0,behavior:reducedNavigationMotion.matches?'instant':'smooth'})});
 let favorites=[];try{const saved=JSON.parse(localStorage.getItem((preview?'rolloni-preview-favorites':'atelier-favorites'))||'[]');if(Array.isArray(saved))favorites=saved.filter(k=>items.has(k))}catch{}
 function productImage(p){return contentStore.resolveImage(cms.settings,p[6].category==='extras'?'addon':'product',p[6].image)}
 function productPhotoClass(key,p){return productImage(p)?'photo cutout cms-image'+(p[6].image?'':' default-photo'):'photo photo-missing'}
@@ -68,9 +81,16 @@ let scheduled=false;
 const originalCatbar=document.querySelector('.catbar'),header=document.querySelector('.sticky');
 function refreshHeader(){
  const style=getComputedStyle(header),normalHeight=parseFloat(style.getPropertyValue('--utility-height'))+parseFloat(style.getPropertyValue('--normal-main-height')),compact=originalCatbar.getBoundingClientRect().top<=normalHeight+1;
+ const wasCompact=document.body.classList.contains('compact-header');
  document.body.classList.toggle('compact-header',compact);const h=header.getBoundingClientRect().height;
- compactCategories.inert=!compact;compactCategories.setAttribute('aria-hidden',String(!compact));
+ compactCategoryRail.inert=!compact;compactCategoryRail.setAttribute('aria-hidden',String(!compact));
  originalCatbar.inert=compact;originalCatbar.setAttribute('aria-hidden',String(compact));
+ if(compact&&!wasCompact)compactCategories.scrollLeft=categories.scrollLeft;
+ else if(!compact&&wasCompact)categories.scrollLeft=compactCategories.scrollLeft;
+ const compactHeight=parseFloat(getComputedStyle(header).getPropertyValue('--compact-main-height'));
+ if(Number.isFinite(compactHeight))document.documentElement.style.setProperty('--sticky-height',compactHeight+'px');
+ backToTop.style.setProperty('--back-to-top-offset',Math.round(h+20)+'px');
+ backToTop.hidden=window.scrollY<240;updateCategoryArrows.forEach(update=>update());
  if(sections.hidden)return;
  let active='';for(const [id] of data){if(document.getElementById(id).getBoundingClientRect().top<=h+44)active=id}activate(active);
 }

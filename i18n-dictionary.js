@@ -1634,5 +1634,20 @@ window.RolloniDictionary={
     "en": "Could not load the menu. Refresh the page.",
     "uk": "Не вдалося завантажити меню. Оновіть сторінку.",
     "ru": "Не удалось загрузить меню. Обновите страницу."
+  },
+  "Przewiń kategorie w lewo": {
+    "en": "Scroll categories left",
+    "uk": "Гортати категорії ліворуч",
+    "ru": "Листать категории влево"
+  },
+  "Przewiń kategorie w prawo": {
+    "en": "Scroll categories right",
+    "uk": "Гортати категорії праворуч",
+    "ru": "Листать категории вправо"
+  },
+  "Wróć na górę strony": {
+    "en": "Back to top",
+    "uk": "Повернутися нагору",
+    "ru": "Вернуться наверх"
   }
 };
