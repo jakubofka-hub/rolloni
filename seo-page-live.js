@@ -12,7 +12,7 @@
  // Support pages emitted by previously deployed SEO generators.
  if(!window.RolloniI18n){
   const loadScript=name=>new Promise((resolve,reject)=>{const script=document.createElement('script');script.src=new URL(name,root).href;script.onload=resolve;script.onerror=reject;document.head.append(script)});
-  try{await loadScript('i18n-dictionary.js?v=1');await loadScript('i18n.js?v=1');
+  try{await loadScript('i18n-dictionary.js?v=1');await loadScript('i18n.js?v=2');
     const css=document.createElement('link');css.rel='stylesheet';css.href=new URL('style.css?v=25',root).href;document.head.insertBefore(css,document.querySelector('link[href*="seo-pages.css"]'));
   }catch(err){console.warn('Language resources unavailable:',err.message)}
  }
