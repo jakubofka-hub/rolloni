@@ -32,7 +32,7 @@
       for(const x of after){
         const prev=old.get(x.id);if(!prev)continue;
         const set={},details=[];
-        for(const k of Object.keys(x)){if(k!=='id'&&!same(prev[k],x[k])){set[k]=x[k];details.push(detail(k,prev[k],x[k]))}}
+        for(const k of new Set([...Object.keys(prev),...Object.keys(x)])){if(k!=='id'&&!same(prev[k],x[k])){set[k]=x[k]??null;details.push(detail(k,prev[k],x[k]))}}
         if(details.length){(ops.update||=[]).push({id:x.id,set});rows.push({group:names[group],kind:'update',title:title(x),details})}
       }
       const natural=before.filter(x=>next.has(x.id)).map(x=>x.id).concat(added.map(x=>x.id));
@@ -41,9 +41,60 @@
       if(Object.keys(ops).length)delta[group]=ops;
     }
     const settings={},details=[];
-    for(const k of Object.keys(draft.settings)){if(!same(base.settings[k],draft.settings[k])){settings[k]=draft.settings[k];details.push(detail(k,base.settings[k],draft.settings[k]))}}
+    for(const k of new Set([...Object.keys(base.settings),...Object.keys(draft.settings)])){if(!same(base.settings[k],draft.settings[k])){settings[k]=draft.settings[k]??null;details.push(detail(k,base.settings[k],draft.settings[k]))}}
     if(details.length){delta.settings=settings;rows.push({group:names.settings,kind:'update',title:'Настройки сайта',details})}
     return {delta,rows};
   }
-  root.RolloniChanges={build};
+  // Three-way merge against the exact published snapshot used to create the draft.
+  // Older drafts without a base require explicit selection of every difference.
+  function merge(base,local,remote,choices=new Set()){
+    const result=structuredClone(remote),conflicts=[],legacy=!base;
+    const cats=new Map([...remote.categories,...local.categories].map(x=>[x.id,x.name]));
+    const products=new Map([...remote.products,...local.products].map(x=>[x.id,x.name]));
+    const show=(k,x)=>x&&typeof x==='object'&&!Array.isArray(x)?title(x):value(k,x,cats,products);
+    function pick(key,group,label,old,ours,theirs,field){
+      if(same(ours,theirs))return theirs;
+      if(!legacy&&same(ours,old))return theirs;
+      if(!legacy&&same(theirs,old))return ours;
+      conflicts.push({key,group,label,local:show(field,ours),remote:show(field,theirs)});
+      return choices.has(key)?ours:theirs;
+    }
+    for(const group of ['categories','products','banners']){
+      const before=base?.[group]||[],mine=local[group],latest=remote[group];
+      const b=new Map(before.map(x=>[x.id,x])),l=new Map(mine.map(x=>[x.id,x])),r=new Map(latest.map(x=>[x.id,x])),merged=new Map();
+      for(const id of new Set([...r.keys(),...l.keys(),...b.keys()])){
+        const old=b.get(id),ours=l.get(id),theirs=r.get(id),label=title(ours||theirs||old),prefix=group+'/'+id;
+        let item;
+        if(!ours||!theirs||(!old&&!legacy)){
+          if(!ours&&!theirs)continue;
+          item=pick(prefix,names[group],label+' — '+(!ours?'удаление':!theirs?'добавление / восстановление':'запись'),old,ours,theirs,'name');
+        }else{
+          item={id};
+          for(const k of new Set([...Object.keys(ours),...Object.keys(theirs),...Object.keys(old||{})])){
+            if(k==='id')continue;
+            const x=pick(prefix+'/'+k,names[group],label+' · '+fieldLabel(k),old?.[k],ours[k],theirs[k],k);
+            if(x!==undefined)item[k]=structuredClone(x);
+          }
+        }
+        if(item)merged.set(id,structuredClone(item));
+      }
+      // Compare only relative ordering of shared, surviving IDs. New records do not
+      // count as reordering; append other side's new items without dropping them.
+      const common=mine.filter(x=>r.has(x.id)&&merged.has(x.id)&&(!base||b.has(x.id))).map(x=>x.id),shared=new Set(common);
+      const oldOrder=before.map(x=>x.id).filter(id=>shared.has(id)),localOrder=mine.map(x=>x.id).filter(id=>shared.has(id)),remoteOrder=latest.map(x=>x.id).filter(id=>shared.has(id));
+      let preferLocal=false;
+      if(!same(localOrder,remoteOrder)){
+        const selected=pick(group+'/order',names[group],'Порядок отображения',oldOrder,localOrder,remoteOrder,'order');
+        preferLocal=same(selected,localOrder);
+      }
+      const order=[...(preferLocal?mine:latest),...(preferLocal?latest:mine),...before].map(x=>x.id);
+      result[group]=[...new Set(order)].filter(id=>merged.has(id)).map(id=>merged.get(id));
+    }
+    for(const k of new Set([...Object.keys(local.settings),...Object.keys(remote.settings),...Object.keys(base?.settings||{})])){
+      const x=pick('settings/'+k,names.settings,fieldLabel(k),base?.settings[k],local.settings[k],remote.settings[k],k);
+      if(x===undefined)delete result.settings[k];else result.settings[k]=structuredClone(x);
+    }
+    return {content:result,conflicts,legacy};
+  }
+  root.RolloniChanges={build,merge};
 })(typeof window==='undefined'?globalThis:window);

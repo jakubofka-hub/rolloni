@@ -64,7 +64,7 @@
     const banners=raw.banners.map(b=>({id:unique(b.id),title:text(b.title,150),subtitle:text(b.subtitle,100),category:ids.has(b.category)?b.category:'',button:text(b.button,80),tile:tile(b.tile),image:image(b.image),visible:b.visible!==false}));
     const s=raw.settings, settings={};for(const k of ['brand','phone','phoneNote','address','city','about','delivery','seoTitle','seoDescription','footer'])settings[k]=text(s[k],k==='about'||k==='delivery'?4000:300);
     settings.logo=image(s.logo)||'rolloni-logo-smile.webp';
-    for(const kind of ['ingredients','allergens']){const k=catalogKey(kind);if(s[k]!==undefined)settings[k]=cleanCatalog(s[k])}
+    for(const kind of ['ingredients','allergens']){const k=catalogKey(kind);if(s[k]!=null)settings[k]=cleanCatalog(s[k])}
     return {schema:1,categories,products,banners,settings};
   };
   const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -96,8 +96,10 @@
   function saveSession(s){root.sessionStorage.setItem(SESSION,JSON.stringify(s));return s}
   function draftKey(){const x=readSession();return x?LOCAL+'-'+x.user_id:LOCAL}
   function migrateDraft(){const key=draftKey();if(key===LOCAL)return;const old=root.localStorage.getItem(LOCAL);if(old&&!root.localStorage.getItem(key))root.localStorage.setItem(key,old);if(old)root.localStorage.removeItem(LOCAL)}
-  function draft(){try{const x=root.localStorage.getItem(draftKey());if(x){const p=JSON.parse(x);return {content:clean(p.content),revision:p.revision??null}}}catch{}return null}
-  function save(content,revision){const p={content:clean(content),revision:revision??null};root.localStorage.setItem(draftKey(),JSON.stringify(p));return p}
+  function draft(){try{const x=root.localStorage.getItem(draftKey());if(x){const p=JSON.parse(x);return {content:clean(p.content),revision:p.revision??null,base:p.base?clean(p.base):null}}}catch{}return null}
+  function save(content,revision,base=null){const p={content:clean(content),revision:revision??null,base:base?clean(base):null};root.localStorage.setItem(draftKey(),JSON.stringify(p));return p}
+  function backupDraft(content,revision,base){const p={content:clean(content),revision,base:base?clean(base):null};root.localStorage.setItem(draftKey()+'-recovery',JSON.stringify(p));return p}
+  function recovery(){try{const p=JSON.parse(root.localStorage.getItem(draftKey()+'-recovery')||'null');return p?clean(p.content):null}catch{return null}}
   function clear(){root.localStorage.removeItem(draftKey())}
   async function isAdmin(token,userId){if(!token)return false;const r=await request('/rest/v1/rolloni_admins?select=user_id',{token});return Array.isArray(r)&&r.some(x=>typeof x.user_id==='string'&&(!userId||x.user_id===userId))}
   async function revoke(s){if(!s?.access_token)return;await request('/auth/v1/logout?scope=local',{method:'POST',token:s.access_token})}
@@ -142,5 +144,5 @@
     if(!Array.isArray(result?.paths)||files.some(f=>!result.paths.includes(f.path)))throw Error('GitHub не подтвердил загрузку всех фото.');
     return result;
   }
-  root.RolloniContent={clean,esc,image,filePath,splitList,nameKey,catalogKey,catalog,productExtraIds,assertFilePaths,draft,save,clear,defaults,published,configured:()=>!!cfg(),login,isAdmin,verifySession,logout,forgetSession,migrateDraft,publishDelta,uploadMedia};
+  root.RolloniContent={clean,esc,image,filePath,splitList,nameKey,catalogKey,catalog,productExtraIds,assertFilePaths,draft,save,backupDraft,recovery,clear,defaults,published,configured:()=>!!cfg(),login,isAdmin,verifySession,logout,forgetSession,migrateDraft,publishDelta,uploadMedia};
 })(window);
