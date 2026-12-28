@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex,follow">
 <link rel="canonical" href="https://jakubofka-hub.github.io/rolloni/">
 <meta property="og:type" content="website"><meta property="og:title" content="Rolloni.pl — Menu"><meta property="og:description" content="Menu restauracji sushi — wersja demonstracyjna"><meta property="og:url" content="https://jakubofka-hub.github.io/rolloni/"><meta property="og:image" content="https://jakubofka-hub.github.io/rolloni/rolloni-logo-smile.webp">
-<!--SEO_HEAD_END--><script>try{document.documentElement.dataset.theme=localStorage.getItem('rolloni-theme')==='red'?'red':'mint'}catch{document.documentElement.dataset.theme='mint'}</script><link rel="stylesheet" href="style.css?v=21"><link rel="stylesheet" href="seo-pages.css?v=2"></head>
+<!--SEO_HEAD_END--><script>try{document.documentElement.dataset.theme=localStorage.getItem('rolloni-theme')==='red'?'red':'mint'}catch{document.documentElement.dataset.theme='mint'}</script><link rel="stylesheet" href="style.css?v=22"><link rel="stylesheet" href="seo-pages.css?v=2"></head>
 <body>
 <!-- Recolor the red brand details without changing artwork or geometry. -->
 <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute;width:0;height:0;pointer-events:none">
@@ -83,8 +83,13 @@
     <div class="detail-info">
       <button class="detail-close" id="detailClose" type="button" aria-label="Zamknij szczegóły">×</button>
       <div class="detail-scroll" id="detailScroll" tabindex="0" aria-label="Szczegóły produktu">
-        <div class="detail-intro"><h2 id="productDialogTitle"></h2>
-        <p id="detailMeta" class="detail-meta"></p><div class="detail-page-links"><a id="detailPageLink" href="#" hidden>Strona produktu</a><button type="button" id="detailShare" hidden>Udostępnij</button></div></div>
+        <div class="detail-intro">
+          <div class="detail-title-row"><h2 id="productDialogTitle"></h2><div class="detail-title-actions">
+            <a class="detail-title-action" id="detailPageLink" href="#" title="Strona produktu" aria-label="Strona produktu" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 5h6v6M19 5l-9 9"/><path d="M19 13v5a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h5"/></svg></a>
+            <button class="detail-title-action" type="button" id="detailShare" title="Udostępnij" aria-label="Udostępnij" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3m-4 4 4-4 4 4"/><path d="M7 10H6a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2h-1"/></svg></button>
+          </div></div>
+          <p id="detailMeta" class="detail-meta"></p>
+        </div>
         <section class="detail-section" aria-labelledby="detailIngredientsTitle">
           <h3 id="detailIngredientsTitle">Skład</h3>
           <div id="detailIngredients"></div>
