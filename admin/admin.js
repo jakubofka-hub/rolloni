@@ -352,8 +352,9 @@ async function unlock(session){
 }
 authForm.onsubmit=async ev=>{
   ev.preventDefault();if(checking)return;checking=true;const g=generation,submit=authForm.querySelector('button');submit.disabled=true;showError('');
-  try{const fd=new FormData(authForm),session=await C.login(String(fd.get('email')).trim(),String(fd.get('password')));authForm.reset();if(g!==generation){await C.logout();return}await unlock(session)}
-  catch(err){C.forgetSession();lock(err.message||'Не удалось войти.');}
+  const fd=new FormData(authForm),email=String(fd.get('email')||'').trim();
+  try{const session=await C.login(email,String(fd.get('password')||''));authForm.reset();if(g!==generation){await C.logout();return}await unlock(session)}
+  catch(err){C.forgetSession();lock(err.message||'Не удалось войти.');authForm.elements.email.value=email;authForm.elements.password.focus();}
   finally{checking=false;submit.disabled=false;}
 };
 $('#logoutBtn').onclick=async()=>{lock();try{await C.logout()}catch{showError('Вы вышли из редактора. Сервер не подтвердил завершение сессии.')}};
