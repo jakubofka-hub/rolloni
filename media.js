@@ -2,7 +2,23 @@
 (function(root){
   'use strict';
   const PREFIX='assets/uploads/', PATH=/^assets\/uploads\/[a-f0-9]{64}\.webp$/, MAX=900*1024;
-  let owner=null, epoch=0, cache=new Map(), dbPromise;
+  let owner=null, epoch=0, cache=new Map(), dbPromise, fallbackEncoder, nativeWebp;
+  const encoderURL=new URL('vendor/webp/encoder.js',document.currentScript.src).href;
+  async function encodeWebp(canvas,context,quality){
+    // Safari can decode WebP, but its canvas encoder returns PNG instead.
+    if(nativeWebp===undefined){
+      const probe=document.createElement('canvas');probe.width=probe.height=1;
+      nativeWebp=(await new Promise(resolve=>probe.toBlob(resolve,'image/webp',.8)))?.type==='image/webp';
+    }
+    if(nativeWebp){
+      const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/webp',quality));
+      if(blob?.type==='image/webp')return blob;
+      nativeWebp=false;
+    }
+    if(!fallbackEncoder)fallbackEncoder=import(encoderURL).catch(err=>{fallbackEncoder=null;throw err});
+    try{const {encode}=await fallbackEncoder;return await encode(context.getImageData(0,0,canvas.width,canvas.height),quality)}
+    catch(err){throw Error('Не удалось запустить конвертер WebP. Обновите страницу и повторите загрузку.')}
+  }
   const hex=buffer=>Array.from(new Uint8Array(buffer),n=>n.toString(16).padStart(2,'0')).join('');
   const key=(who,path)=>who+'|'+path;
   function db(){
@@ -32,12 +48,12 @@
     try{
       if(bitmap.width*bitmap.height>40000000)throw Error('Фотография слишком большая по разрешению.');
       let max=kind==='banner'?1700:kind==='logo'?1400:kind==='allergen'?256:1200,blob;
-      for(let attempt=0;attempt<5;attempt++){
+      for(let attempt=0;attempt<8;attempt++){
         const ratio=Math.min(1,max/Math.max(bitmap.width,bitmap.height)),canvas=document.createElement('canvas');
         canvas.width=Math.max(1,Math.round(bitmap.width*ratio));canvas.height=Math.max(1,Math.round(bitmap.height*ratio));
         const context=canvas.getContext('2d');if(!context)throw Error('Браузер не поддерживает обработку фото.');
         context.drawImage(bitmap,0,0,canvas.width,canvas.height);
-        blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/webp',Math.max(.66,.88-.045*attempt)));
+        blob=await encodeWebp(canvas,context,Math.max(.60,.88-.045*attempt));
         if(blob?.type==='image/webp'&&blob.size<=MAX)break;max=Math.round(max*.78);
       }
       if(!blob||blob.type!=='image/webp'||blob.size>MAX)throw Error('Не удалось подготовить WebP до 900 КБ.');
