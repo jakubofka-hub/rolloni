@@ -397,6 +397,23 @@ body{background:#fff;accent-color:var(--accent)}
   --theme-banner-dark:#4e1049; --theme-banner-dark-mid:#4e1049ed; --theme-banner-dark-end:#4e104970;
   --theme-banner-alt:#ad309f; --theme-banner-alt-mid:#ad309fed; --theme-banner-alt-end:#ad309f70;
 }
+/* Amethyst: cool lavender and the deeper facets of a polished crystal. */
+:root[data-theme="amethyst"] {
+  --theme-primary:#805baf;
+  --theme-highlight:#a184cf;
+  --theme-hover:#69438f;
+  --theme-fill:#e4d8f4;
+  --theme-fill-hover:#d7c6ed;
+  --theme-soft:#f0eafa;
+  --theme-tint:#faf8fd;
+  --theme-line:#e4dbee;
+  --theme-ink:#543778;
+  --theme-muted:#78698d;
+  --theme-shadow:#805baf26;
+  --theme-banner:#735195; --theme-banner-mid:#735195ed; --theme-banner-end:#73519570;
+  --theme-banner-dark:#38234e; --theme-banner-dark-mid:#38234eed; --theme-banner-dark-end:#38234e70;
+  --theme-banner-alt:#9272b9; --theme-banner-alt-mid:#9272b9ed; --theme-banner-alt-end:#9272b970;
+}
 body{background:#fff}
 .utility-inner{gap:12px}
 .theme-switch{display:flex;align-items:center;gap:4px;padding:2px 4px;border:1px solid var(--line);border-radius:999px;background:#fff;flex:none;margin-left:auto}
@@ -409,6 +426,9 @@ body{background:#fff}
 .theme-switch button[data-theme-choice="purple"]{--swatch:#7440b5}
 .theme-switch button[data-theme-choice="gold"]{--swatch:#ffc400}
 .theme-switch button[data-theme-choice="orange"]{--swatch:#b91aad}
+.theme-switch button[data-theme-choice="amethyst"]{--swatch:#805baf}
+.theme-switch button[data-theme-choice="amethyst"]::before{background:conic-gradient(from 25deg,#bba0e6 0deg 65deg,#805baf 65deg 132deg,#573579 132deg 208deg,#9272bc 208deg 280deg,#d2bff1 280deg 360deg)}
+.theme-switch button[data-theme-choice="amethyst"][aria-pressed="true"]::before{text-shadow:0 1px 3px #38234e,0 0 2px #38234e}
 .theme-switch button:hover{background:var(--theme-tint)}
 .theme-switch button:focus-visible{outline:2px solid var(--theme-highlight);outline-offset:2px}
 .theme-switch--compact{display:none;margin:0}
@@ -426,10 +446,11 @@ body{background:#fff}
 }
 
 /* The mint logo uses the same transparent image and selectively recolors its reds. */
-:root:not([data-theme="red"]):not([data-theme="purple"]):not([data-theme="gold"]):not([data-theme="orange"]) .brand-logo{filter:url(#rolloni-mint-logo)}
+:root:not([data-theme="red"]):not([data-theme="purple"]):not([data-theme="gold"]):not([data-theme="orange"]):not([data-theme="amethyst"]) .brand-logo{filter:url(#rolloni-mint-logo)}
 :root[data-theme="purple"] .brand-logo,:root[data-theme="purple"] .seo-brand img{filter:url(#rolloni-purple-logo)}
 :root[data-theme="gold"] .brand-logo,:root[data-theme="gold"] .seo-brand img{filter:url(#rolloni-gold-logo)}
 :root[data-theme="orange"] .brand-logo,:root[data-theme="orange"] .seo-brand img{filter:url(#rolloni-fuchsia-logo)}
+:root[data-theme="amethyst"] .brand-logo,:root[data-theme="amethyst"] .seo-brand img{filter:url(#rolloni-amethyst-logo)}
 
 /* Red branding: neutral control surfaces, mint basket interaction. */
 :root[data-theme="red"] {
@@ -800,3 +821,9 @@ body{background:#fff}
 svg.bag-icon{display:inline-block;width:18px;height:18px;flex:0 0 18px;vertical-align:middle;pointer-events:none}
 @media(max-width:1020px){.product svg.bag-icon{display:inline-block;width:16px;height:16px;flex-basis:16px}}
 @media(max-width:560px){.product svg.bag-icon{width:14px;height:14px;flex-basis:14px}.product .add-label{white-space:normal;text-align:center;line-height:1.15}}
+
+/* A sixth swatch stays within the existing compact header slots. */
+:root[data-theme="amethyst"] .seo-button:hover{background:var(--theme-hover);color:#fff}
+@container(max-width:540px){.utility-inner .theme-switch{gap:0;padding:2px}.utility-inner .theme-switch button{width:21px;height:21px;padding:2px}}
+@media(max-width:420px){.compact-header .theme-switch button{width:18px;height:18px;padding:1px}.compact-header .theme-switch button::before{width:13px;height:13px;font-size:10px}.compact-header .top{padding-inline:10px;column-gap:4px}.compact-header .header-actions{gap:3px}}
+@media(max-width:360px){.utility-inner .theme-switch{padding:1px}.utility-inner .theme-switch button{width:17px;height:17px;padding:1px}.utility-inner .theme-switch button::before{width:12px;height:12px}.compact-header .top .brand .brand-logo{max-width:76px}}

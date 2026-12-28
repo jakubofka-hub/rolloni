@@ -730,6 +730,11 @@ window.RolloniDictionary={
     "uk": "Тема фуксія",
     "ru": "Тема фуксия"
   },
+  "Motyw ametystowy": {
+    "en": "Amethyst theme",
+    "uk": "Аметистова тема",
+    "ru": "Аметистовая тема"
+  },
   "Motyw złoty": {
     "en": "Gold theme",
     "uk": "Золота тема",
