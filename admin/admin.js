@@ -182,65 +182,66 @@ function publishView(){
 }
 
 const A=window.RolloniAutoTranslate;
-async function automaticTranslations(snapshot,session,active,onProgress){
- const plan=A.plan(snapshot,C,window.RolloniI18n);
- if(!plan.count&&!plan.identities.length)return snapshot;
- const status=await C.translate({status:true},session.access_token);
- if(!status?.ready)throw Error('Автоперевод ещё не подключён: добавьте ключ Google в Supabase.');
- const apply=updates=>{
-   if(!active())return;
-   const next=C.clean(A.merge(snapshot,updates)),saved=C.save(next,revision,draftBase);
-   content=saved.content;snapshot=content;environment();
- };
- if(plan.identities.length)apply(plan.identities);
- let completed=0;
- for(const batch of plan.batches){
-  if(!active())return snapshot;
-  onProgress('Переводим тексты: '+completed+' / '+plan.count+'…');
-  const result=await C.translate(batch,session.access_token);
-  if(!active())return snapshot;
-  if(!Array.isArray(result?.translations)||result.translations.length!==batch.texts.length||result.translations.some(x=>typeof x!=='string'||!x.trim()))throw Error('Переводчик вернул неполный результат.');
-  apply(batch.texts.map((source,i)=>({source,target:batch.target,value:result.translations[i]})));
-  completed+=batch.texts.length;
- }
- return snapshot;
-}
+let flushTranslations=null;
+const translationView={group:'Товары',category:'',query:'',page:0};
 function translations(){
- const I=window.RolloniI18n,langs=['pl','en','uk','ru'],sources=A.sources(content,C);
- const current=new Map((content.settings.localeTranslations||[]).map(r=>[r.source,r]));
- const rows=[...sources].sort((a,b)=>a[0].localeCompare(b[0],'pl'));const blank=new Map();
- const suggestion=(s,lang)=>I.known(s,lang,blank)|| (lang==='pl'?s:'');
- const missing=A.plan(content,C,I).count;
- panel.innerHTML='<form class="surface form-surface" id="translationForm"><div class="toolbar"><div><b>Переводы сайта</b><p class="muted">Заполняются автоматически при публикации. Готовые и ручные переводы сохраняются.</p></div><input id="translationSearch" class="search" type="search" placeholder="Поиск исходного текста" aria-label="Поиск исходного текста"></div>'+
- '<div class="toolbar" style="flex-wrap:wrap;gap:12px"><label class="field"><span>Язык исходных текстов</span><select id="translationSource">'+[['auto','Автоопределение'],['pl','Polski'],['en','English'],['uk','Українська'],['ru','Русский']].map(([l,name])=>'<option value="'+l+'" '+(A.sourceLanguage()===l?'selected':'')+'>'+name+'</option>').join('')+'</select></label><label><input id="translationAuto" type="checkbox" '+(A.enabled()?'checked':'')+'> Автоперевод при публикации</label><button type="button" class="button secondary" id="translateMissing" '+(publishing?'disabled':'')+'>Перевести недостающее ('+missing+')</button></div>'+
- (publishing&&publishMessage?'<p role="status" class="media-publish-info">'+e(publishMessage)+'</p>':'')+
- '<div class="translation-grid">'+rows.map(([s,groups],i)=>'<article class="translation-row" data-translation-index="'+i+'"><div class="translation-source"><small class="muted">'+e([...groups].join(' · '))+'</small><b>'+e(s)+'</b></div><div class="translation-fields">'+langs.map(lang=>'<label class="field"><span>'+I.codes[lang]+'</span><textarea rows="2" maxlength="4000" lang="'+lang+'" data-translation-lang="'+lang+'" placeholder="'+e(suggestion(s,lang))+'">'+e(current.get(s)?.[lang]||'')+'</textarea></label>').join('')+'</div></article>').join('')+'</div><div class="form-bottom"><button class="button primary" type="submit" '+(publishing?'disabled':'')+'>Сохранить переводы</button></div></form>';
- const form=$('#translationForm');
- if(publishing)form.querySelectorAll('input,select,textarea,button').forEach(x=>x.disabled=true);
- $('#translationSearch').oninput=ev=>{const q=ev.target.value.toLocaleLowerCase();form.querySelectorAll('[data-translation-index]').forEach(x=>{const [s,g]=rows[Number(x.dataset.translationIndex)];x.hidden=!!q&&!(s+' '+[...g].join(' ')).toLocaleLowerCase().includes(q)})};
- $('#translationSource').onchange=ev=>{A.setSource(ev.target.value);$('#translateMissing').textContent='Перевести недостающее ('+A.plan(content,C,I).count+')'};
- $('#translationAuto').onchange=ev=>A.setEnabled(ev.target.checked);
- function saveManual(){
-  const next=new Map(current);
-  for(const node of form.querySelectorAll('[data-translation-index]')){
-   const source=rows[Number(node.dataset.translationIndex)][0],entry={source};
-   for(const input of node.querySelectorAll('[data-translation-lang]')){const value=input.value.trim();if(value)entry[input.dataset.translationLang]=value}
-   if(Object.keys(entry).length>1)next.set(source,entry);else next.delete(source);
+ const I=window.RolloniI18n,langs=['pl','en','uk','ru'],sources=A.sources(content,C),groups=['Товары','Категории','Составляющие','Аллергены','Добавки','Слайд-шоу','Настройки сайта','Пункты самовывоза','Зоны доставки'];
+ const current=new Map((content.settings.localeTranslations||[]).map(r=>[r.source,{...r}]));
+ const rows=[...sources].sort((a,b)=>a[0].localeCompare(b[0],'pl')),byGroup=new Map(groups.map(g=>[g,rows.filter(([,k])=>k.has(g))])),blank=new Map(),pageSize=25;
+ const suggestion=(s,lang)=>I.known(s,lang,blank)||(lang==='pl'?s:'');
+ let dirty=false;
+ if(!byGroup.has(translationView.group))translationView.group=groups[0];
+ if(!content.categories.some(c=>c.id===translationView.category))translationView.category='';
+ panel.innerHTML='<form class="surface translations-surface" id="translationForm"><div class="translation-tabs" role="group" aria-label="Разделы переводов">'+groups.map(g=>'<button type="button" data-translation-group="'+e(g)+'" aria-pressed="'+(g===translationView.group)+'">'+e(g)+' <span>'+byGroup.get(g).length+'</span></button>').join('')+'</div>'+
+ '<div class="toolbar translation-toolbar"><div class="toolbar-left"><select id="translationCategory" aria-label="Категория товаров" '+(translationView.group==='Товары'?'':'hidden')+'><option value="">Все категории товаров</option>'+content.categories.filter(c=>c.id!=='extras').map(c=>'<option value="'+e(c.id)+'" '+(c.id===translationView.category?'selected':'')+'>'+e(c.name)+'</option>').join('')+'</select><input id="translationSearch" class="search" type="search" value="'+e(translationView.query)+'" placeholder="Поиск текста или перевода" aria-label="Поиск текста или перевода"></div><span id="translationDirty" class="muted" role="status"></span><button class="button primary" id="saveTranslations" type="submit">Сохранить переводы</button></div>'+
+ '<div class="table-wrap translation-table-wrap"><table class="translation-table"><colgroup><col class="translation-original-col">'+langs.map(()=>'<col>').join('')+'</colgroup><thead><tr><th scope="col">Исходный текст</th>'+langs.map(lang=>'<th scope="col">'+I.codes[lang]+'</th>').join('')+'</tr></thead><tbody id="translationRows"></tbody></table></div>'+
+ '<div class="translation-footer"><span id="translationCount" class="muted"></span><div class="translation-pagination"><button type="button" class="icon-button" id="translationPrev" aria-label="Предыдущая страница">‹</button><span id="translationPage" class="muted"></span><button type="button" class="icon-button" id="translationNext" aria-label="Следующая страница">›</button></div></div></form>';
+ const form=$('#translationForm'),body=$('#translationRows');
+ function filtered(){
+  let list=byGroup.get(translationView.group)||[];
+  if(translationView.group==='Товары'&&translationView.category){
+   const allowed=A.sources({...content,products:content.products.filter(p=>p.category===translationView.category)},C);
+   list=list.filter(([s])=>allowed.get(s)?.has('Товары'));
   }
-  const settings={...content.settings},list=[...next.values()].sort((a,b)=>a.source.localeCompare(b.source,'pl'));
-  if(list.length)settings.localeTranslations=list;else delete settings.localeTranslations;
-  return persist({...content,settings});
+  const q=translationView.query.trim().toLocaleLowerCase();
+  return q?list.filter(([s])=>[s,...langs.map(l=>current.get(s)?.[l]||suggestion(s,l))].some(v=>String(v).toLocaleLowerCase().includes(q))):list;
  }
- form.onsubmit=ev=>{ev.preventDefault();if(!publishing&&saveManual())translations()};
- $('#translateMissing').onclick=async()=>{
-  if(publishing||needsSync()||!saveManual())return;
-  const g=generation,active=()=>g===generation&&unlocked;publishing=true;publishMessage='Проверяем переводы…';render();
-  try{const session=await C.verifySession();if(!active())return;if(!session)throw Error('Войдите снова.');
-    await automaticTranslations(C.clean(content),session,active,m=>{if(active()){publishMessage=m;render()}});
-    if(active())notify('Переводы сохранены в черновике. Проверьте их перед публикацией.');
-  }catch(err){if(active())notify(err.message,true)}
-  finally{if(active()){publishing=false;publishMessage='';render()}}
+ let visibleRows=[];
+ function draw(){
+  const list=filtered(),pages=Math.max(1,Math.ceil(list.length/pageSize));
+  translationView.page=Math.min(Math.max(0,translationView.page),pages-1);
+  const offset=translationView.page*pageSize;visibleRows=list.slice(offset,offset+pageSize);
+  body.innerHTML=visibleRows.map(([s],i)=>'<tr><th scope="row" class="translation-original">'+e(s)+'</th>'+langs.map(lang=>'<td><textarea rows="2" maxlength="4000" lang="'+lang+'" aria-label="'+I.codes[lang]+': '+e(s)+'" data-translation-row="'+i+'" data-translation-lang="'+lang+'" placeholder="'+e(suggestion(s,lang))+'">'+e(current.get(s)?.[lang]||'')+'</textarea></td>').join('')+'</tr>').join('')||'<tr><td colspan="5" class="empty">Нет текстов в этом разделе.</td></tr>';
+  $('#translationCount').textContent=list.length?'Показано '+(offset+1)+'–'+Math.min(offset+pageSize,list.length)+' из '+list.length:'0 текстов';
+  $('#translationPage').textContent=(translationView.page+1)+' / '+pages;
+  $('#translationPrev').disabled=translationView.page===0;$('#translationNext').disabled=translationView.page>=pages-1;
+ }
+ form.querySelector('.translation-tabs').onclick=ev=>{
+  const b=ev.target.closest('[data-translation-group]');if(!b)return;translationView.group=b.dataset.translationGroup;translationView.page=0;
+  form.querySelectorAll('[data-translation-group]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));
+  $('#translationCategory').hidden=translationView.group!=='Товары';draw();
  };
+ $('#translationCategory').onchange=ev=>{translationView.category=ev.target.value;translationView.page=0;draw()};
+ $('#translationSearch').oninput=ev=>{translationView.query=ev.target.value;translationView.page=0;draw()};
+ $('#translationPrev').onclick=()=>{translationView.page--;draw()};$('#translationNext').onclick=()=>{translationView.page++;draw()};
+ body.oninput=ev=>{
+  const input=ev.target.closest('[data-translation-lang]');if(!input)return;
+  const source=visibleRows[Number(input.dataset.translationRow)]?.[0],lang=input.dataset.translationLang;
+  if(!source||!langs.includes(lang))return;
+  const entry={...current.get(source),source};
+  if(input.value.trim())entry[lang]=input.value;else delete entry[lang];
+  if(Object.keys(entry).length>1)current.set(source,entry);else current.delete(source);
+  dirty=true;$('#translationDirty').textContent='Есть несохранённые изменения';
+ };
+ flushTranslations=()=>{
+  if(!dirty)return true;if(publishing)return false;
+  const settings={...content.settings},list=[...current.values()].map(row=>Object.fromEntries(Object.entries(row).map(([k,v])=>[k,v.trim()]))).sort((a,b)=>a.source.localeCompare(b.source,'pl'));
+  if(list.length)settings.localeTranslations=list;else delete settings.localeTranslations;
+  if(!persist({...content,settings}))return false;
+  dirty=false;$('#translationDirty').textContent='Сохранено в черновик';return true;
+ };
+ form.onsubmit=ev=>{ev.preventDefault();flushTranslations()};
+ draw();
 }
 
 function render(){if(!unlocked)return;RolloniZonesAdmin.dispose();document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));$('#pageTitle').textContent=names[tab];({products,categories,ingredients:()=>registryRows('ingredients'),allergens:()=>registryRows('allergens'),addons,banners,zones:()=>RolloniZonesAdmin.mount({panel,settings:content.settings,save:rows=>persist({...content,settings:{...content.settings,deliveryZones:rows}}),notify,id,refresh:render}),settings,translations,publish:publishView}[tab])()}
@@ -253,7 +254,7 @@ async function refreshPublished(){
     environment();if(tab==='publish'&&changed)render();
   }catch(err){if(g===generation&&unlocked)notify(err.message,true)}finally{fetchingPublished=false}
 }
-function changeTab(next){if(publishing)return;if(needsSync()&&next!=='publish'){notify('Сначала синхронизируйте черновик с сайтом.',true);next='publish'}tab=next;render();if(next==='publish')refreshPublished()}
+function changeTab(next){if(publishing)return;if(tab==='translations'&&flushTranslations&&!flushTranslations())return;flushTranslations=null;if(needsSync()&&next!=='publish'){notify('Сначала синхронизируйте черновик с сайтом.',true);next='publish'}tab=next;render();if(next==='publish')refreshPublished()}
 $('#nav').onclick=ev=>{const b=ev.target.closest('[data-tab]');if(b)changeTab(b.dataset.tab)};$('#openPublish').onclick=()=>changeTab('publish');
 function download(snapshot=content,filename='content.json'){const blob=new Blob([JSON.stringify(C.clean(snapshot),null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(url),2000)}
 $('#importFile').onchange=async ev=>{const f=ev.target.files[0];if(!unlocked||publishing||!f)return;try{const imported=C.clean(JSON.parse(await f.text()));if(confirm('Заменить текущий черновик содержимым файла?')&&persist(imported))render()}catch(err){notify(err.message,true)}finally{ev.target.value=''}};
@@ -272,7 +273,7 @@ panel.onclick=async ev=>{if(!unlocked||publishing)return;const b=ev.target.close
  }
  if(action==='publish'){
    if(publishing)return;const initial=currentChanges();if(!initial.rows.length||!remote||revision!==publishedRevision)return;
-   if(!confirm('Подготовить и опубликовать '+initial.rows.length+' изменений для всех посетителей сайта? Новые переводы будут сохранены для проверки перед публикацией.'))return;
+   if(!confirm('Опубликовать '+initial.rows.length+' изменений для всех посетителей сайта?'))return;
    const g=generation, expected=revision;let snapshot=C.clean(content),delta=initial.delta,failed=false;publishing=true;publishMessage='Проверяем изменения…';render();
    const active=()=>g===generation&&unlocked;
    const progress=message=>{publishMessage=message;if(active()){if(tab==='publish')render();else notify(message)}};
@@ -281,11 +282,6 @@ panel.onclick=async ev=>{if(!unlocked||publishing)return;const b=ev.target.close
      const session=await C.verifySession();if(g!==generation||!unlocked)return;
      if(!session){lock('Сессия завершена. Войдите снова.');return}token=session.access_token;
      const latest=await C.published();if(!active())return;if(!latest.remote||latest.revision!==expected)throw Error('Опубликованная версия изменилась. Обновите список изменений.');
-     if(A.enabled()){
-       progress('Проверяем автоматические переводы…');
-       try{const before=snapshot;snapshot=await automaticTranslations(snapshot,session,active,progress);if(!active())return;delta=RolloniChanges.build(publishedContent,snapshot).delta;if(JSON.stringify(before.settings.localeTranslations)!==JSON.stringify(snapshot.settings.localeTranslations)){notify('Переводы добавлены. Проверьте изменения, особенно состав и аллергены, затем опубликуйте.');return}}
-       catch(err){if(!active())return;if(err.status===404||/ещё не подключён/.test(err.message)){if(!confirm('Автоперевод пока не подключён. Опубликовать без него?'))return; snapshot=C.clean(content);delta=RolloniChanges.build(publishedContent,snapshot).delta;}else throw err}
-     }
      const newPaths=M.newPaths(publishedContent,snapshot);
      if(newPaths.length){
        const files=await M.filesFor(publishedContent,snapshot);if(!active())return;
@@ -331,7 +327,7 @@ panel.onclick=async ev=>{if(!unlocked||publishing)return;const b=ev.target.close
 const authScreen=$('#authScreen'),authForm=$('#authForm'),authChecking=$('#authChecking'),authError=$('#authError'),layout=$('#adminLayout');
 function showError(message){authError.textContent=message||'';authError.hidden=!message}
 function lock(message=''){
-  generation++;RolloniZonesAdmin.dispose();M.release();unlocked=false;token=null;content=undefined;publishedContent=undefined;draftBase=null;publishedRevision=null;revision=null;edit=null;remote=false;publishing=false;
+  generation++;flushTranslations=null;RolloniZonesAdmin.dispose();M.release();unlocked=false;token=null;content=undefined;publishedContent=undefined;draftBase=null;publishedRevision=null;revision=null;edit=null;remote=false;publishing=false;
   layout.hidden=true;layout.inert=true;if(dialog.open)dialog.close();panel.innerHTML='';fields.innerHTML='';
   $('#toast').hidden=true;authScreen.hidden=false;authChecking.hidden=true;authForm.hidden=false;authForm.reset();showError(message);
 }
