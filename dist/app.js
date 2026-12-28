@@ -25,7 +25,7 @@ document.querySelector('.restaurant-address').setAttribute('aria-label',s.addres
 document.querySelectorAll('.brand-logo').forEach(img=>{img.src=imageSource(s.logo);img.alt=s.brand});
 document.querySelector('.footer-inner p').textContent=s.footer;
 if(preview){const notice=document.createElement('a');notice.href='admin/';notice.className='cms-preview-notice';notice.textContent='PODGLĄD • Черновик виден только в этом браузере — вернуться в админку';document.body.prepend(notice)}
-document.querySelector('.quick-links').innerHTML=visibleCategories.filter(c=>c.quick).map(c=>'<button data-go="'+esc(c.id)+'" class="quick-link"><span class="photo photo-missing" aria-hidden="true"></span><span>'+esc(c.quickName||c.name)+'</span></button>').join('');
+document.querySelector('.quick-links').innerHTML=visibleCategories.filter(c=>c.quick).map(c=>{const src=contentStore.resolveImage(s,'category',c.image);return '<button data-go="'+esc(c.id)+'" class="quick-link"><span class="photo '+(src?'category-photo':'photo-missing')+'"'+bgStyle(src)+' aria-hidden="true"></span><span>'+esc(c.quickName||c.name)+'</span></button>'}).join('');
 document.querySelector('.quick-links').hidden=!visibleCategories.some(c=>c.quick);
 const publishedBanners=cms.banners.filter(b=>b.visible);
 document.getElementById('promoTrack').innerHTML=publishedBanners.map((b,i)=>'<article class="promo p'+(i+1)+'" data-slide="'+i+'"><div class="promo-img photo '+(b.image?'cms-banner-image':'photo-missing')+'"'+bgStyle(b.image)+'></div><div class="promo-copy"><small>'+esc(b.subtitle)+'</small><h2>'+esc(b.title).replace(/\n/g,'<br>')+'</h2>'+(categoryIds.has(b.category)&&b.button?'<button data-go="'+esc(b.category)+'">'+esc(b.button)+'</button>':'')+'</div></article>').join('');
@@ -37,8 +37,9 @@ for(const [id,title,products] of data){categories.insertAdjacentHTML('beforeend'
 compactCategories.innerHTML=categories.innerHTML;
 compactCategories.addEventListener('wheel',e=>{if(compactCategories.scrollWidth>compactCategories.clientWidth&&Math.abs(e.deltaY)>Math.abs(e.deltaX)){const before=compactCategories.scrollLeft;compactCategories.scrollLeft+=e.deltaY;if(compactCategories.scrollLeft!==before)e.preventDefault()}},{passive:false});
 let favorites=[];try{const saved=JSON.parse(localStorage.getItem((preview?'rolloni-preview-favorites':'atelier-favorites'))||'[]');if(Array.isArray(saved))favorites=saved.filter(k=>items.has(k))}catch{}
-function productPhotoClass(key,p){return p[6].image?'photo cutout cms-image':'photo photo-missing'}
-function photoMarkup(key,p){return '<div class="'+productPhotoClass(key,p)+'"'+bgStyle(p[6].image)+'></div>'}
+function productImage(p){return contentStore.resolveImage(cms.settings,p[6].category==='extras'?'addon':'product',p[6].image)}
+function productPhotoClass(key,p){return productImage(p)?'photo cutout cms-image'+(p[6].image?'':' default-photo'):'photo photo-missing'}
+function photoMarkup(key,p){return '<div class="'+productPhotoClass(key,p)+'"'+bgStyle(productImage(p))+'></div>'}
 function unavailable(p){return !p[6].available}
 function renderSection(id){const [,title,products]=data.find(x=>x[0]===id);document.querySelector('#cards-'+id).innerHTML=products.map((p,i)=>{const key=p[5],fav=favorites.includes(key),meta=productMeta(p);return `<article class="product" data-product="${key}"><div class="product-photo" role="img" aria-label="${esc(p[0])}">${photoMarkup(key,p)}</div><div class="product-body"><h3><button type="button" class="product-title" data-open-product="${key}" aria-label="Szczegóły: ${esc(p[0])}">${esc(p[0])}</button></h3>${p[6].newProduct?'<span class="product-tag">Nowość</span>':''}<p class="weight">${esc(meta)}</p><p class="card-description">${esc(p[2])}</p><div class="product-bottom"><span class="price">${p[3].toLocaleString('pl-PL',{maximumFractionDigits:2})} <small>zł</small></span><div class="product-actions"><button class="favorite ${fav?'selected':''}" data-favorite="${key}" aria-label="Ulubione: ${esc(p[0])}" aria-pressed="${fav}">${fav?'♥':'♡'}</button><button class="add" data-add="${key}" ${unavailable(p)?'disabled':''} aria-label="Dodaj ${esc(p[0])} do koszyka"><span class="bag-icon" aria-hidden="true">▱</span><span class="add-label">${unavailable(p)?'Niedostępne':'Do koszyka'}</span></button></div></div></div></article>`}).join('')}
 data.forEach(x=>renderSection(x[0]));
@@ -162,7 +163,7 @@ function setupDetailRails(){
 window.addEventListener('resize',()=>{if(productDialog.open)detailScroll.querySelectorAll('.detail-rail').forEach(rail=>rail.updateArrows?.())});
 function renderDetailSections(p){
  const m=p[6],ingredients=contentStore.splitList(m.ingredients),allergens=contentStore.splitList(m.allergens),ingredientCatalog=contentStore.catalog(cms,'ingredients');
- document.getElementById('detailIngredients').innerHTML=ingredients.length?detailRail('ingredientRail',ingredients.map(name=>{const photo=ingredientCatalog.find(x=>contentStore.nameKey(x.name)===contentStore.nameKey(name))?.image;const art=photo?'<span class="ingredient-art ingredient-custom"'+bgStyle(photo)+'></span>':ingredientArt(name);return '<div class="ingredient-card'+(art?'':' ingredient-text-only')+'">'+art+'<span>'+esc(name)+'</span></div>'}).join('')):'<p class="detail-missing">Nie podano składu.</p>';
+ document.getElementById('detailIngredients').innerHTML=ingredients.length?detailRail('ingredientRail',ingredients.map(name=>{const own=ingredientCatalog.find(x=>contentStore.nameKey(x.name)===contentStore.nameKey(name))?.image,photo=contentStore.resolveImage(cms.settings,'ingredient',own);const art=photo?'<span class="ingredient-art ingredient-custom"'+bgStyle(photo)+'></span>':ingredientArt(name);return '<div class="ingredient-card'+(art?'':' ingredient-text-only')+'">'+art+'<span>'+esc(name)+'</span></div>'}).join('')):'<p class="detail-missing">Nie podano składu.</p>';
  const rawEnergy=m.energy||'',energyMatch=rawEnergy.match(/(\d+(?:[.,]\d+)?)\s*kcal/i),basis=rawEnergy.match(/100\s*(ml|g)\b/i),energy=energyMatch?energyMatch[1]+' kcal':rawEnergy||'—';
  const entries=[['Kalorie',energy],['Białko',m.protein||'—'],['Tłuszcz',m.fat||'—'],['Węglowodany',m.carbs||'—']];
  document.getElementById('detailNutrition').innerHTML=(basis?'<p class="nutrition-head">Na 100 '+esc(basis[1])+' produktu</p>':'')+'<dl class="nutrition-tiles">'+entries.map(([label,value])=>'<div><dt>'+esc(label)+'</dt><dd>'+esc(value)+'</dd></div>').join('')+'</dl>';
@@ -176,7 +177,7 @@ function openProduct(key,trigger,keyboard=false){
  const sample=[p[6].weight,p[6].energy];
  document.getElementById('productDialogTitle').textContent=p[0];
  document.getElementById('detailMeta').textContent=[p[1],...sample].filter(Boolean).join(' / ');
- const img=document.getElementById('detailPhoto');img.className=productPhotoClass(key,p);img.style.backgroundImage=p[6].image?'url('+JSON.stringify(imageSource(p[6].image))+')':'';img.setAttribute('aria-label',p[0]);document.getElementById('detailAdd').disabled=unavailable(p);document.querySelector('#detailAdd span').textContent=unavailable(p)?'Niedostępne':'Do koszyka';
+ const img=document.getElementById('detailPhoto');img.className=productPhotoClass(key,p);const src=productImage(p);img.style.backgroundImage=src?'url('+JSON.stringify(imageSource(src))+')':'';img.setAttribute('aria-label',p[0]);document.getElementById('detailAdd').disabled=unavailable(p);document.querySelector('#detailAdd span').textContent=unavailable(p)?'Niedostępne':'Do koszyka';
  paintFavorite(document.getElementById('detailFavorite'),favorites.includes(key));
  renderDetailSections(p);renderDetailExtras();refreshDetailQty();
  previousOverflow=document.body.style.overflow;document.body.style.overflow='hidden';productDialog.showModal();detailScroll.scrollTop=0;setupDetailRails();document.getElementById('detailClose').focus({preventScroll:true});
@@ -223,9 +224,9 @@ function renderDetailExtras(){
  el.hidden=!extras.length;
  if(!extras.length){el.innerHTML='';return}
  el.innerHTML='<h3>Dodatki</h3>'+detailRail('extrasRail',extras.map(p=>{
-  const id=esc(p[5]),name=esc(p[0]),picture=p[6].image?'<span class="extra-art actual-photo"'+bgStyle(p[6].image)+'></span>':ingredientArt(p[0]);
+  const id=esc(p[5]),name=esc(p[0]),src=contentStore.resolveImage(cms.settings,'addon',p[6].image),picture=src?'<span class="extra-art actual-photo"'+bgStyle(src)+'></span>':ingredientArt(p[0]);
   return '<div class="extra-card" data-extra-id="'+id+'" data-count="0"><button class="extra-select" type="button" data-extra-action="select" aria-pressed="false" aria-label="Dodaj '+name+'">'+
-   '<span class="extra-image">'+(picture||'<span class="extra-no-photo">+</span>')+'</span><span class="extra-name">'+name+'</span><span class="extra-portion">'+esc([p[1],p[6].weight].filter(Boolean).join(' / '))+'</span><span class="extra-price">'+money(p[3])+'</span></button>'+
+   '<span class="extra-image">'+(picture||'<span class="extra-no-photo" aria-hidden="true"></span>')+'</span><span class="extra-name">'+name+'</span><span class="extra-portion">'+esc([p[1],p[6].weight].filter(Boolean).join(' / '))+'</span><span class="extra-price">'+money(p[3])+'</span></button>'+
    '<div class="extra-controls-slot"><button class="extra-select-hint" type="button" data-extra-action="select" aria-label="Dodaj '+name+'">+</button><div class="extra-stepper" hidden><button type="button" data-extra-action="minus" aria-label="Zmniejsz ilość: '+name+'">−</button><span class="extra-count" aria-live="polite">0</span><button type="button" data-extra-action="plus" aria-label="Zwiększ ilość: '+name+'">+</button></div></div></div>';
  }).join(''));
 }

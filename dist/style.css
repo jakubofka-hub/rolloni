@@ -609,3 +609,9 @@ body{background:#fff}
 .quick-link .photo.photo-missing{background:#f2f3f3}
 .promo-img.photo-missing{background:#aeb5b4}
 .promo-img.photo-missing::before{display:none}
+
+/* A missing image must never inherit the old centered demo-tile transform. */
+.product .product-photo .photo.photo-missing,.product:hover .product-photo .photo.photo-missing{inset:0;transform:none;transition:none}
+.quick-link .photo.category-photo{background-color:#fff;background-size:contain;background-position:center}
+
+.product-photo .photo.cutout.default-photo,.detail-visual .photo.cutout.default-photo{background-size:contain}.ingredient-text-only{background:#f2f3f3}.extra-image:has(.extra-no-photo){background:#f2f3f3}.extra-no-photo{display:block;width:27%;aspect-ratio:1.35;border:1.5px solid #c5cbca;border-radius:4px}

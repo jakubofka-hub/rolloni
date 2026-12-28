@@ -47,7 +47,7 @@
       return {path,size:blob.size};
     }finally{bitmap.close()}
   }
-  const paths=content=>new Set(content?[...content.products.map(x=>x.image),...content.banners.map(x=>x.image),content.settings.logo,...(content.settings.ingredientCatalog||[]).map(x=>x.image),...(content.settings.allergenCatalog||[]).map(x=>x.image)].filter(x=>PATH.test(x)):[]);
+  const paths=content=>new Set(content?[...content.products.map(x=>x.image),...content.categories.map(x=>x.image),...content.banners.map(x=>x.image),content.settings.logo,...Object.values(root.RolloniContent.defaultImageKeys).map(k=>content.settings[k]),...(content.settings.ingredientCatalog||[]).map(x=>x.image),...(content.settings.allergenCatalog||[]).map(x=>x.image)].filter(x=>PATH.test(x)):[]);
   const newPaths=(base,next)=>{const old=paths(base);return [...paths(next)].filter(p=>!old.has(p))};
   const pending=(base,next)=>newPaths(base,next).filter(p=>cache.has(p)).map(path=>({path,size:cache.get(path).blob.size}));
   async function filesFor(base,next){

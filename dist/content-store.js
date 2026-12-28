@@ -15,6 +15,9 @@
     return '';
   };
   const filePath=x=>typeof x==='string'&&x.length<=512&&/^(?:[a-zA-Z0-9_-]+\/)*[a-zA-Z0-9_.-]+\.(?:webp|png|jpe?g)$/i.test(x)&&!x.includes('..')?x:'';
+  const defaultImageKeys={category:'defaultCategoryImage',product:'defaultProductImage',ingredient:'defaultIngredientImage',addon:'defaultAddonImage'};
+  function checkedImagePath(value){if(value&&!filePath(value))throw Error('Фото должно быть файлом сайта. Укажите относительный путь к файлу в GitHub.');return filePath(value)}
+  function resolveImage(settings,kind,own=''){return own||settings?.[defaultImageKeys[kind]]||''}
   const splitList=value=>String(value||'').split(',').map(x=>x.trim()).filter(Boolean);
   const nameKey=value=>String(value||'').trim().normalize('NFC').toLocaleLowerCase('pl');
   const catalogKey=kind=>kind==='ingredients'?'ingredientCatalog':'allergenCatalog';
@@ -42,7 +45,7 @@
     return Array.isArray(product.extraIds)?product.extraIds.filter(id=>extras.includes(id)):product.category==='drinks'?[]:extras;
   }
   function assertFilePaths(content){
-    for(const entry of [...content.products,...content.banners,...catalog(content,'ingredients'),...catalog(content,'allergens'),{image:content.settings.logo}]){
+    for(const entry of [...content.categories,...content.products,...content.banners,...catalog(content,'ingredients'),...catalog(content,'allergens'),{image:content.settings.logo},...Object.values(defaultImageKeys).map(k=>({image:content.settings[k]}))]){
       if(entry.image&&!filePath(entry.image))throw Error('Фото должно быть файлом сайта. Укажите относительный путь к файлу в GitHub.');
     }
     if(/data:\s*image\//i.test(JSON.stringify(content)))throw Error('В базе нельзя хранить изображения в формате data URL.');
@@ -53,7 +56,7 @@
     if(JSON.stringify(raw).length>MAX)throw Error('Каталог превышает 4 МБ. Уменьшите изображения или используйте ссылки.');
     const seen=new Set(), unique=(value)=>{if(!id(value)||seen.has(value))throw Error('Неверный или повторяющийся ID: '+value);seen.add(value);return value};
     if(raw.categories.length>100||raw.products.length>2000||raw.banners.length>100)throw Error('Превышен лимит записей.');
-    const categories=raw.categories.map(c=>({id:unique(c.id),name:text(c.name,120),visible:c.visible!==false,quick:!!c.quick,quickName:text(c.quickName,120),tile:tile(c.tile)}));
+    const categories=raw.categories.map(c=>({id:unique(c.id),name:text(c.name,120),visible:c.visible!==false,quick:!!c.quick,quickName:text(c.quickName,120),tile:tile(c.tile),image:checkedImagePath(c.image)}));
     if(categories.some(c=>!c.name.trim()||!(/^(sets|rolls|tempura|baked|maki|nigiri|starters|salads|drinks|extras)$/.test(c.id)||c.id.startsWith('cat-'))))throw Error('Неверное название или ID категории.');
     const ids=new Set(categories.map(c=>c.id));
     const products=raw.products.map(p=>{
@@ -64,6 +67,7 @@
     const banners=raw.banners.map(b=>({id:unique(b.id),title:text(b.title,150),subtitle:text(b.subtitle,100),category:ids.has(b.category)?b.category:'',button:text(b.button,80),tile:tile(b.tile),image:image(b.image),visible:b.visible!==false}));
     const s=raw.settings, settings={};for(const k of ['brand','phone','phoneNote','address','city','about','delivery','seoTitle','seoDescription','footer'])settings[k]=text(s[k],k==='about'||k==='delivery'?4000:300);
     settings.logo=image(s.logo)||'rolloni-logo-smile.webp';
+    for(const k of Object.values(defaultImageKeys))settings[k]=checkedImagePath(s[k]);
     for(const kind of ['ingredients','allergens']){const k=catalogKey(kind);if(s[k]!=null)settings[k]=cleanCatalog(s[k])}
     return {schema:1,categories,products,banners,settings};
   };
@@ -144,5 +148,5 @@
     if(!Array.isArray(result?.paths)||files.some(f=>!result.paths.includes(f.path)))throw Error('GitHub не подтвердил загрузку всех фото.');
     return result;
   }
-  root.RolloniContent={clean,esc,image,filePath,splitList,nameKey,catalogKey,catalog,productExtraIds,assertFilePaths,draft,save,backupDraft,recovery,clear,defaults,published,configured:()=>!!cfg(),login,isAdmin,verifySession,logout,forgetSession,migrateDraft,publishDelta,uploadMedia};
+  root.RolloniContent={clean,esc,image,filePath,defaultImageKeys,resolveImage,splitList,nameKey,catalogKey,catalog,productExtraIds,assertFilePaths,draft,save,backupDraft,recovery,clear,defaults,published,configured:()=>!!cfg(),login,isAdmin,verifySession,logout,forgetSession,migrateDraft,publishDelta,uploadMedia};
 })(window);
