@@ -21,3 +21,6 @@ a.social-link:hover{--social-icon-cutout:var(--theme-primary,#922ba7);background
  body:not(.drawer-open) .social-footer:not([hidden]){display:flex}
 }
 @media(prefers-reduced-motion:reduce){.social-link{transition:none}}
+
+/* Transient status for a slow public catalogue connection. */
+.menu-load-status{display:flex;justify-content:center;align-items:center;gap:9px;padding-block:10px;font-size:13px;color:var(--theme-ink);background:var(--theme-tint,#f8f3f9);border-radius:0 0 10px 10px}.menu-load-spinner{border:2px solid var(--theme-line,#e8d8ec);border-top-color:var(--theme-primary,#922ba7);width:17px;height:17px;border-radius:50%;animation:menu-load-spin .8s linear infinite}.menu-load-error{flex-wrap:wrap}.menu-load-error button{border:0;border-radius:8px;padding:6px 12px;background:var(--theme-primary,#922ba7);color:#fff;font-weight:600}@keyframes menu-load-spin{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){.menu-load-spinner{animation:none}}

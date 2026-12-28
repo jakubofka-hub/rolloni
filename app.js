@@ -1,5 +1,9 @@
 (async function initRolloni(){
 const contentStore=window.RolloniContent, esc=contentStore.esc;
+const SEO=window.RolloniSEO;
+let seoManifest=null;
+const manifestController=new AbortController(),manifestTimer=setTimeout(()=>manifestController.abort(),8000);
+const manifestRequest=fetch('seo-manifest.json',{cache:'no-cache',signal:manifestController.signal}).then(r=>r.ok?r.json():null).then(m=>{seoManifest=m;return m}).catch(()=>null).finally(()=>clearTimeout(manifestTimer));
 const previewRequested=new URLSearchParams(location.search).get('preview')==='1';
 const previewSession=previewRequested?await contentStore.verifySession():null;
 const preview=!!previewSession;
@@ -11,7 +15,7 @@ contentStore.applyLogo(cms.settings,src=>preview?(RolloniMedia.url(src)||src):sr
 document.querySelector('.top .brand')?.setAttribute('aria-label',cms.settings.brand+', strona główna');
 const I=window.RolloniI18n;I?.setCatalog(cms.settings.localeTranslations);const tr=value=>I?I.t(value):value;
 window.RolloniSocial?.render(cms.settings);
-const SEO=window.RolloniSEO,seoManifest=await fetch('seo-manifest.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).catch(()=>null);
+
 const queryProduct=id=>'?'+new URLSearchParams({...preview?{preview:'1'}:{},product:id});
 const liveProductPath=p=>!preview&&seoManifest?.revision===publishedState.revision&&seoManifest?.products?.[p.id]===SEO.productPath(p)?SEO.productPath(p):'';
 const productHref=p=>liveProductPath(p)||queryProduct(p.id);
@@ -410,5 +414,20 @@ document.querySelector('header .brand').addEventListener('click',e=>{if(isFavori
 function syncSharedCart(){try{const saved=JSON.parse(localStorage.getItem(preview?'rolloni-preview-cart':'atelier-cart')||'{}');cart=saved&&typeof saved==='object'&&!Array.isArray(saved)?saved:{};for(const k of Object.keys(cart))if(!items.has(k)||unavailable(items.get(k))||!Number.isInteger(cart[k])||cart[k]<1)delete cart[k];document.getElementById('cartCount').textContent=Object.values(cart).reduce((a,b)=>a+b,0);updateCardControls();if(drawerType==='cart')renderCart()}catch{}}
 window.addEventListener('storage',e=>{if(e.key===(preview?'rolloni-preview-cart':'atelier-cart')||e.key===null)syncSharedCart();if(e.key===favoritesKey||e.key===null){favorites=readFavorites();syncFavoriteUI()}});
 window.addEventListener('pageshow',e=>{if(e.persisted){syncSharedCart();favorites=readFavorites();syncFavoriteUI()}});
+// SEO links enhance the catalogue but must never block ordering or search.
+void manifestRequest.then(m=>{
+  if(!m||preview||m.revision!==publishedState.revision)return;
+  for(const a of document.querySelectorAll('[data-open-product]')){const p=items.get(a.dataset.openProduct);if(p)a.href=productHref(p[6])}
+  for(const c of visibleCategories){
+    for(const a of [...categories.querySelectorAll('[data-cat]'),...compactCategories.querySelectorAll('[data-cat]')])if(a.dataset.cat===c.id)a.href=categoryHref(c);
+    const a=document.getElementById(c.id)?.querySelector('.category-page-link');if(a)a.href=categoryHref(c);
+  }
+  if(productDialog.open&&detailKey&&items.has(detailKey)){
+    const p=items.get(detailKey)[6],path=liveProductPath(p),link=document.getElementById('detailPageLink'),share=document.getElementById('detailShare');
+    link.hidden=!path;link.href=path||'#';share.dataset.url=new URL(productHref(p),location.href).href;
+  }
+}).catch(err=>console.warn('SEO links:',err.message));
+document.getElementById('menuLoading')?.remove();
+document.getElementById('siteShell')?.removeAttribute('aria-busy');
 const initialParams=new URLSearchParams(location.search),initialProduct=initialParams.get('product');if(initialProduct&&items.has(initialProduct))openProduct(initialProduct,null,false);else if(initialParams.get('cart')==='1'){const u=new URL(location.href);u.searchParams.delete('cart');history.replaceState(null,'',u);openDrawer('cart')}
-})().catch(err=>{console.error(err);const p=document.createElement("p");p.className="empty-state";p.textContent="Nie udało się załadować menu. Odśwież stronę.";document.getElementById("sections")?.append(p)});
+})().catch(err=>{console.error(err);document.getElementById('siteShell')?.removeAttribute('aria-busy');const loading=document.getElementById('menuLoading'),message="Nie udało się załadować menu. Odśwież stronę.";if(loading){loading.classList.add('menu-load-error');loading.textContent=message;const retry=document.createElement('button');retry.type='button';retry.textContent='Odśwież';retry.onclick=()=>location.reload();loading.append(retry)}else{const p=document.createElement("p");p.className="empty-state";p.textContent=message;document.getElementById("sections")?.append(p)}});

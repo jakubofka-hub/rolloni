@@ -170,7 +170,9 @@
   async function request(path,options={}){
     const c=cfg();if(!c)throw Error('Supabase ещё не подключён.');
     const {token,headers,timeoutMs=10000,...rest}=options;
-    const r=await fetch(c.url+path,{...rest,headers:{apikey:c.key,...(token?{Authorization:'Bearer '+token}:{}),...headers},signal:AbortSignal.timeout(timeoutMs)});
+    const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),timeoutMs);
+    try{
+    const r=await fetch(c.url+path,{...rest,headers:{apikey:c.key,...(token?{Authorization:'Bearer '+token}:{}),...headers},signal:controller.signal});
     if(!r.ok){let msg='Сервер отклонил запрос ('+r.status+'). Проверьте подключение, права доступа и версию каталога.';
       if(path==='/auth/v1/token?grant_type=password'){
         let code='';try{const x=await r.json();code=typeof x.error_code==='string'?x.error_code:typeof x.code==='string'?x.code:'';if(!code&&x.error==='invalid_grant')code='invalid_credentials';if(!code&&typeof x.msg==='string'&&/invalid login credentials/i.test(x.msg))code='invalid_credentials'}catch{}
@@ -179,10 +181,12 @@
       }
       if(path.startsWith('/rest/v1/rolloni_admins'))msg='Не удалось проверить права администратора ('+r.status+'). Обратитесь к владельцу сайта.';
 if(path==='/functions/v1/rolloni-publish-seo'){if(r.status===404)msg='Функция rolloni-publish-seo ещё не развёрнута.';else{try{const x=await r.json();if(typeof x.error==='string'&&x.error.length<300)msg=x.error}catch{}}}if(path==='/functions/v1/rolloni-upload-images'){if(r.status===404)msg='Функция загрузки фото ещё не развёрнута в Supabase.';else{try{const x=await r.json();if(typeof x.error==='string'&&x.error.length<300)msg=x.error}catch{}}}if(path==='/functions/v1/rolloni-translate'){if(r.status===404)msg='Функция автоперевода ещё не развёрнута.';else{try{const x=await r.json();if(typeof x.error==='string'&&x.error.length<300)msg=x.error}catch{}}}const er=Error(msg);er.status=r.status;throw er}
-    return r.status===204?null:r.json();
+    return r.status===204?null:await r.json();
+    }finally{clearTimeout(timer)}
   }
   async function defaults(){
-    const r=await fetch(new URL('content.json',base),{cache:'no-cache'});if(!r.ok)throw Error('Не удалось загрузить исходное меню.');return clean(await r.json());
+    const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),10000);
+    try{const r=await fetch(new URL('content.json',base),{cache:'no-cache',signal:controller.signal});if(!r.ok)throw Error('Не удалось загрузить исходное меню.');return clean(await r.json())}finally{clearTimeout(timer)}
   }
   async function published(){
     if(cfg()){try{const rows=await request('/rest/v1/rolloni_content?id=eq.site&select=payload,revision');if(rows[0]?.payload)return {content:clean(rows[0].payload),revision:rows[0].revision,remote:true};if(rows[0])return {content:await defaults(),revision:rows[0].revision,remote:true}}catch(e){console.warn('ROLLONI: published content unavailable',e)}}
