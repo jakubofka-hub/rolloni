@@ -708,3 +708,28 @@ html[data-view="favorites"] #catalogPage,#catalogPage[hidden],#favoritesPage[hid
 .favorites-empty button:hover{background:var(--theme-hover)}
 @container(max-width:380px){.top .brand .brand-logo{max-width:100px;height:50px}.header-actions,.compact-header .header-actions{gap:3px}.header-actions .header-action{min-width:36px;padding:0 1px}.header-actions .header-action .action-label{font-size:9px}.action-icon{width:33px;height:33px}}
 @media(max-width:720px){.favorites-page{padding-top:22px;padding-bottom:45px}.favorites-page-heading{gap:10px;margin-bottom:19px}.favorites-back{width:37px;height:37px}}
+
+/* Selected dishes have a live quantity stepper in every product list. */
+.card-cart-control{display:flex;align-items:stretch;min-width:0}
+.product .card-cart-control{min-width:110px}
+.card-cart-control>button,.card-cart-control>a{width:100%}
+.card-cart-control [hidden],#detailCartStatus[hidden],.seo-cart-status[hidden]{display:none!important}
+.card-quantity{display:grid;grid-template-columns:30px minmax(24px,1fr) 30px;align-items:center;width:100%;min-height:36px;border-radius:8px;overflow:hidden;background:var(--theme-primary);color:white;flex:1}
+.card-quantity button{display:grid;place-items:center;min-width:0;width:100%;height:100%;min-height:36px;border:0;background:transparent;color:inherit;font:600 19px/1 system-ui;padding:0}
+.card-quantity button:hover{background:var(--theme-hover)}
+.card-quantity button:active{background:var(--theme-hover)}
+.card-quantity button:focus-visible{outline:2px solid white;outline-offset:-3px;border-radius:6px}
+.card-quantity-value{font-size:14px;font-weight:750;line-height:1;text-align:center;min-width:0;font-variant-numeric:tabular-nums}
+.detail-add-copy{display:grid;gap:2px;min-width:0;text-align:left}
+#detailCartStatus,.seo-cart-status{display:block;font-size:11px;line-height:1.2;font-weight:600;opacity:.87}
+.seo-card .card-cart-control{min-width:0;max-width:100%}
+.seo-card .card-quantity{grid-template-columns:28px minmax(22px,1fr) 28px;min-width:82px}
+.seo-order .seo-button:has(.seo-cart-status:not([hidden])){display:inline-flex;flex-direction:column;align-items:flex-start;gap:3px}
+@media(max-width:1020px){.product .card-cart-control{min-width:98px}.card-quantity{grid-template-columns:28px minmax(22px,1fr) 28px}}
+@media(max-width:560px){.product .card-cart-control{flex:1;min-width:0}.product .card-cart-control>.add{width:100%;min-height:32px}.card-quantity{grid-template-columns:26px minmax(18px,1fr) 26px;min-height:32px}.card-quantity button{min-height:32px;font-size:18px}.card-quantity-value{font-size:13px}}
+
+/* Keep price and cart actions inside compact four-column cards. */
+@media (min-width:561px) and (max-width:860px){.product .product-bottom{flex-direction:column;align-items:stretch;gap:6px}.product .product-actions{margin-left:0;justify-content:space-between}.product .card-cart-control{flex:1;min-width:0}.product .card-quantity{grid-template-columns:26px minmax(20px,1fr) 26px}}
+@media (max-width:560px){.product .product-actions{min-width:0;flex:1}.product .card-quantity{grid-template-columns:24px minmax(17px,1fr) 24px}}
+
+@media (max-width:360px){.product .product-bottom{flex-direction:column;align-items:stretch;gap:4px}.product .product-actions{margin-left:0;justify-content:space-between}.product .card-cart-control{flex:1;min-width:0}}

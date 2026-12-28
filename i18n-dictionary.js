@@ -75,6 +75,16 @@ window.RolloniDictionary={
     "uk": "Кошик",
     "ru": "Корзина"
   },
+  "W koszyku": {
+    "en": "In cart",
+    "uk": "У кошику",
+    "ru": "В корзине"
+  },
+  "Dodaj więcej": {
+    "en": "Add more",
+    "uk": "Додати ще",
+    "ru": "Добавить ещё"
+  },
   "Do koszyka": {
     "en": "Add to cart",
     "uk": "До кошика",

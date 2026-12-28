@@ -8,9 +8,10 @@
  // Older published HTML may still contain the original placeholder glyph.
  for(const node of document.querySelectorAll('.bag-icon,.seo-cart-link span[aria-hidden="true"]'))if(node.textContent.trim()==='▱')node.outerHTML='<svg class="bag-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14l2 13H3L5 8Z"/><path d="M9 10V6a3 3 0 0 1 6 0v4"/></svg>';
  const themeSheet=[...document.querySelectorAll('link[rel="stylesheet"]')].find(x=>new URL(x.href).pathname.endsWith('/style.css'));
- if(themeSheet&&themeSheet.href!==new URL('style.css?v=36',root).href)themeSheet.href=new URL('style.css?v=36',root).href;
+ if(themeSheet&&themeSheet.href!==new URL('style.css?v=40',root).href)themeSheet.href=new URL('style.css?v=40',root).href;
  const key='atelier-cart',readCart=()=>{try{const x=JSON.parse(localStorage.getItem(key)||'{}');return x&&typeof x==='object'&&!Array.isArray(x)?x:{}}catch{return {}}};
- const count=()=>{const n=Object.values(readCart()).reduce((a,v)=>a+(Number.isInteger(v)&&v>0?v:0),0);document.querySelectorAll('[data-seo-cart-count]').forEach(x=>x.textContent=n)};
+ let renderControls=()=>{};
+ const count=()=>{const n=Object.values(readCart()).reduce((a,v)=>a+(Number.isInteger(v)&&v>0?v:0),0);document.querySelectorAll('[data-seo-cart-count]').forEach(x=>x.textContent=n);renderControls()};
  count();window.addEventListener('storage',e=>{if(e.key===key||e.key===null)count()});window.addEventListener('pageshow',count);
  const [r,manifest]=await Promise.all([RolloniContent.published(),fetch(new URL('seo-manifest.json',root),{cache:'no-cache'}).then(x=>x.ok?x.json():null).catch(()=>null)]);
  // Public SEO pages use the same current logo. Compatible with older cached catalog scripts.
@@ -22,8 +23,8 @@
  // Support pages emitted by previously deployed SEO generators.
  if(!window.RolloniI18n){
   const loadScript=name=>new Promise((resolve,reject)=>{const script=document.createElement('script');script.src=new URL(name,root).href;script.onload=resolve;script.onerror=reject;document.head.append(script)});
-  try{await loadScript('i18n-dictionary.js?v=9');await loadScript('i18n.js?v=3');
-    if(!themeSheet){const css=document.createElement('link');css.rel='stylesheet';css.href=new URL('style.css?v=36',root).href;document.head.insertBefore(css,document.querySelector('link[href*="seo-pages.css"]'));}
+  try{await loadScript('i18n-dictionary.js?v=12');await loadScript('i18n.js?v=3');
+    if(!themeSheet){const css=document.createElement('link');css.rel='stylesheet';css.href=new URL('style.css?v=40',root).href;document.head.insertBefore(css,document.querySelector('link[href*="seo-pages.css"]'));}
   }catch(err){console.warn('Language resources unavailable:',err.message)}
  }
  window.RolloniI18n?.setCatalog(r.content.settings.localeTranslations);
@@ -57,15 +58,46 @@
  // Only add directly when the live catalog confirms product availability.
  // Before this check (or if offline), the link opens the ordinary product dialog.
  if(!r.remote)return;
+ const label=v=>window.RolloniI18n?.t(v)||v;
+ const quantityFor=(cart,pid)=>Object.hasOwn(cart,pid)&&Number.isSafeInteger(cart[pid])&&cart[pid]>0?cart[pid]:0;
+ for(const a of document.querySelectorAll('a[data-seo-add]')){
+  const p=product(a.dataset.seoAdd);if(!p?.available)continue;
+  const control=document.createElement('div');control.className='card-cart-control';control.dataset.seoCart=p.id;
+  a.before(control);control.append(a);
+  const step=document.createElement('div');step.className='card-quantity';step.hidden=true;step.setAttribute('role','group');step.setAttribute('aria-label',label('W koszyku'));
+  for(const delta of [-1,0,1]){
+   const node=document.createElement(delta?'button':'span');
+   if(delta){node.type='button';node.dataset.seoQty=p.id;node.dataset.delta=delta;node.textContent=delta<0?'−':'+';node.setAttribute('aria-label',label(delta<0?'Zmniejsz ilość':'Zwiększ ilość'))}
+   else{node.className='card-quantity-value';node.textContent='0';node.setAttribute('aria-live','polite')}
+   step.append(node);
+  }
+  control.append(step);
+ }
+ const orderButton=kind==='product'?document.querySelector('.seo-order .seo-button'):null;
+ let orderStatus;if(orderButton){orderStatus=document.createElement('small');orderStatus.className='seo-cart-status';orderStatus.hidden=true;orderButton.append(orderStatus)}
+ renderControls=()=>{
+  const cart=readCart();
+  for(const control of document.querySelectorAll('[data-seo-cart]')){
+   const n=quantityFor(cart,control.dataset.seoCart),a=control.querySelector('[data-seo-add]'),step=control.querySelector('.card-quantity'),value=step.querySelector('.card-quantity-value');
+   const focus=document.activeElement,wasAdd=focus===a,wasStep=step.contains(focus);
+   a.hidden=n>0;step.hidden=!n;if(value.textContent!==String(n))value.textContent=n;
+   if(n&&wasAdd)step.querySelector('[data-delta="1"]').focus({preventScroll:true});
+   if(!n&&wasStep)a.focus({preventScroll:true});
+  }
+  if(orderStatus){const n=quantityFor(cart,id);orderStatus.hidden=!n;orderStatus.textContent=n?label('W koszyku')+': '+n:''}
+ };
+ count();
  let timer;
  function notify(message){const el=document.querySelector('.seo-cart-toast');if(!el)return;el.textContent=message;el.classList.add('visible');clearTimeout(timer);timer=setTimeout(()=>el.classList.remove('visible'),1800)}
  document.addEventListener('click',e=>{
-  const a=e.target.closest('a[data-seo-add]');if(!a||e.defaultPrevented||e.button!==0||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
-  const p=product(a.dataset.seoAdd);
+  const button=e.target.closest('button[data-seo-qty]'),a=e.target.closest('a[data-seo-add]');
+  if((!a&&!button)||e.defaultPrevented||e.button!==0||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
+  const p=product(button?button.dataset.seoQty:a.dataset.seoAdd);
   if(!p||!p.available){e.preventDefault();notify('Produkt niedostępny');return}
-  const cart=readCart(),n=Object.hasOwn(cart,p.id)&&Number.isSafeInteger(cart[p.id])&&cart[p.id]>0?cart[p.id]:0;
-  Object.defineProperty(cart,p.id,{value:n+1,writable:true,enumerable:true,configurable:true});
+  const cart=readCart(),n=quantityFor(cart,p.id),delta=button?Number(button.dataset.delta):1;
+  if(delta!==1&&delta!==-1)return;
+  if(n+delta<=0)delete cart[p.id];else Object.defineProperty(cart,p.id,{value:n+delta,writable:true,enumerable:true,configurable:true});
   try{localStorage.setItem(key,JSON.stringify(cart))}catch{return}
-  e.preventDefault();count();notify('Dodano do koszyka');
+  e.preventDefault();count();if(delta>0&&!button)notify('Dodano do koszyka');
  });
 })().catch(err=>console.warn('SEO live check:',err.message));
