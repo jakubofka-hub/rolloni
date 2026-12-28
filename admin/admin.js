@@ -1,7 +1,7 @@
 (async()=>{
 'use strict';
 const C=window.RolloniContent, M=window.RolloniMedia, e=C.esc, panel=document.querySelector('#panel'), dialog=document.querySelector('#editor'), form=document.querySelector('#editorForm'), fields=document.querySelector('#editorFields');
-const names={products:'Товары',categories:'Категории',banners:'Слайд-шоу',settings:'Настройки сайта',publish:'Публикация'};
+const names={products:'Товары',categories:'Категории',ingredients:'Составляющие',allergens:'Аллергены',addons:'Добавки',banners:'Слайд-шоу',settings:'Настройки сайта',publish:'Публикация'};
 let tab='products',search='',categoryFilter='',content,publishedContent,publishedRevision=null,revision=null,token=null,remote=false,edit=null,toastTimer,unlocked=false,checking=false,generation=0,publishing=false,publishMessage='';
 const $=s=>document.querySelector(s), id=prefix=>prefix+'-'+(crypto.randomUUID?.().replaceAll('-','')||Date.now().toString(36)+Math.random().toString(36).slice(2));
 const imagePath=x=>M.url(x)||(x.startsWith('data:')||x.startsWith('https:')?x:'../'+x);
@@ -45,18 +45,80 @@ function bindImage(container,tile=0,name='image'){
  clear.onclick=()=>{if(!busy)setImage('')};
 }
 function settings(){const s=content.settings;panel.innerHTML='<form class="surface form-surface" id="settingsForm"><div class="fields">'+section('Бренд и контакты')+field('brand','Название',s.brand,{required:true})+field('phone','Телефон',s.phone)+field('phoneNote','Подпись к телефону',s.phoneNote)+field('address','Адрес ресторана',s.address)+field('city','Город / подпись к адресу',s.city)+imageEditor(s.logo,0,'logo')+field('about','О ресторане',s.about,{area:true,full:true})+field('delivery','Доставка и самовывоз',s.delivery,{area:true,full:true})+field('footer','Текст в подвале',s.footer,{full:true})+section('SEO главной страницы')+field('seoTitle','Заголовок страницы',s.seoTitle,{full:true})+field('seoDescription','Описание для поиска',s.seoDescription,{area:true,full:true,max:300})+'</div><div class="form-bottom"><button class="button primary" type="submit">Сохранить настройки</button></div></form>';const sf=$('#settingsForm');bindImage(sf,0,'logo');sf.onsubmit=ev=>{ev.preventDefault();if(sf.querySelector('[data-upload]:disabled')){notify('Дождитесь подготовки фото.',true);return}const obj=Object.fromEntries(new FormData(sf));if(persist({...content,settings:{...s,...obj}}))render()}}
+const isRegistry=kind=>kind==='ingredients'||kind==='allergens';
+const ingredientNames=(value)=>C.splitList(value);
+function registryRows(kind){
+ const rows=C.catalog(content,kind),list=rows.map((entry,i)=>{
+   const used=content.products.filter(p=>ingredientNames(p[kind]).some(n=>C.nameKey(n)===C.nameKey(entry.name))).length;
+   return '<tr data-registry-name="'+e(entry.name.toLowerCase())+'"><td><div class="item-cell">'+(kind==='ingredients'&&entry.image?thumb(entry.image):'')+'<b>'+e(entry.name)+'</b></div></td><td>'+used+'</td><td><div class="row-actions">'+btn('registry-edit','Изменить',String(i))+btn('registry-delete','Удалить',String(i),'danger')+'</div></td></tr>';
+ }).join('');
+ panel.innerHTML='<div class="surface"><div class="toolbar"><input class="search" id="registrySearch" placeholder="Поиск…" aria-label="Поиск по справочнику"><button class="button primary" data-action="registry-add">+ Добавить '+(kind==='ingredients'?'составляющую':'аллерген')+'</button></div><div class="table-wrap"><table><thead><tr><th>Название на польском</th><th>Товаров</th><th></th></tr></thead><tbody>'+list+'</tbody></table></div>'+(rows.length?'':'<p class="empty">Справочник пуст.</p>')+'</div>';
+ $('#registrySearch').oninput=ev=>{const q=C.nameKey(ev.target.value);panel.querySelectorAll('[data-registry-name]').forEach(row=>row.hidden=!C.nameKey(row.dataset.registryName).includes(q))};
+}
+function addons(){
+ const list=content.products.filter(p=>p.category==='extras');
+ panel.innerHTML='<div class="surface"><div class="toolbar"><input class="search" id="addonSearch" placeholder="Поиск добавки…" aria-label="Поиск добавки"><button class="button primary" data-action="add">+ Добавить добавку</button></div><div class="table-wrap"><table><thead><tr><th>Добавка</th><th>Порция</th><th>Цена</th><th>Статус</th><th></th></tr></thead><tbody>'+list.map(p=>'<tr data-addon-name="'+e(p.name)+'"><td><div class="item-cell">'+thumb(p.image,p.tile)+'<b>'+e(p.name)+'</b></div></td><td>'+e([p.quantity,p.weight].filter(Boolean).join(' · '))+'</td><td class="price">'+p.price.toFixed(2).replace('.',',')+' zł</td><td>'+status(p)+'</td><td><div class="row-actions">'+btn('stock',p.available?'В стоп-лист':'Возвратить',p.id)+btn('edit','Изменить',p.id)+btn('toggle',p.visible?'Скрыть':'Показать',p.id)+btn('delete','Удалить',p.id,'danger')+'</div></td></tr>').join('')+'</tbody></table></div>'+(list.length?'':'<p class="empty">Добавок пока нет.</p>')+'</div>';
+ $('#addonSearch').oninput=ev=>{const q=C.nameKey(ev.target.value);panel.querySelectorAll('[data-addon-name]').forEach(row=>row.hidden=!C.nameKey(row.dataset.addonName).includes(q))};
+}
+function picker(kind,selected,options){
+ const chosen=new Set(selected.map(C.nameKey)),rows=[...options];
+ for(const value of selected)if(!rows.some(x=>C.nameKey(x.value)===C.nameKey(value)))rows.push({value,label:value});
+ rows.sort((a,b)=>Number(chosen.has(C.nameKey(b.value)))-Number(chosen.has(C.nameKey(a.value))));
+ return '<div class="catalog-picker full" data-picker="'+kind+'"><input type="search" placeholder="Поиск в списке…" aria-label="Поиск в списке"><div class="picker-list">'+rows.map(x=>'<label class="picker-option" data-choice-label="'+e(x.label)+'"><input type="checkbox" data-choice value="'+e(x.value)+'" '+(chosen.has(C.nameKey(x.value))?'checked':'')+'><span>'+e(x.label)+'</span></label>').join('')+'</div>'+(rows.length?'':'<div class="muted">Список пуст. Добавьте позиции в справочник.</div>')+'</div>';
+}
+function recipePicker(kind,value){
+ const selected=ingredientNames(value);
+ return picker(kind,selected,C.catalog(content,kind).map(x=>({value:selected.find(n=>C.nameKey(n)===C.nameKey(x.name))||x.name,label:x.name})));
+}
+function addonPicker(item){
+ const ids=C.productExtraIds(item,content.products),enabled=ids.length>0;
+ return section('Добавки')+checkbox('withExtras','Предлагать добавки к товару',enabled)+'<div class="full" id="addonChoices" '+(enabled?'':'hidden')+'>'+picker('extraIds',ids,content.products.filter(p=>p.category==='extras').map(p=>({value:p.id,label:p.name+' · '+p.price.toFixed(2).replace('.',',')+' zł'+(!p.visible||!p.available?' (недоступна)':'')})))+'</div>';
+}
+function bindPickers(){
+ fields.querySelectorAll('[data-picker]').forEach(box=>{if(box.dataset.picker!=='extraIds')box.onchange=ev=>{if(ev.target.matches('[data-choice]')){const verified=fields.querySelector('[name=verified]');if(verified)verified.checked=false}};box.querySelector('input[type=search]').oninput=ev=>{const q=C.nameKey(ev.target.value);box.querySelectorAll('[data-choice-label]').forEach(row=>row.hidden=!C.nameKey(row.dataset.choiceLabel).includes(q))}});
+ const enabled=fields.querySelector('[name=withExtras]'),category=fields.querySelector('[name=category]'),choices=fields.querySelector('#addonChoices');
+ if(enabled&&choices){const sync=()=>{const disabled=category?.value==='extras';enabled.disabled=disabled;if(disabled)enabled.checked=false;choices.hidden=!enabled.checked||disabled};enabled.onchange=sync;if(category)category.onchange=sync;sync()}
+}
+const selectedValues=kind=>[...fields.querySelectorAll('[data-picker="'+kind+'"] [data-choice]:checked')].map(x=>x.value);
+function openRegistry(kind,index){
+ const rows=C.catalog(content,kind),item=index===null?{name:'',image:''}:rows[index];if(!item)return;
+ edit={tab:kind,registry:true,index,item:structuredClone(item),isNew:index===null};
+ $('#modalHeading').textContent=(index===null?'Добавить ':'Редактировать ')+(kind==='ingredients'?'составляющую':'аллерген');
+ $('#formError').textContent='';fields.innerHTML='<div class="fields">'+field('name','Название на польском',item.name,{required:true,full:true,max:160})+(kind==='ingredients'?imageEditor(item.image):'')+'</div>';bindImage(fields);dialog.showModal();
+}
+function saveRegistry(){
+ const kind=edit.tab,rows=structuredClone(C.catalog(content,kind)),fd=new FormData(form),name=String(fd.get('name')||'').trim();
+ if(!name||name.includes(',')||rows.some((x,i)=>i!==edit.index&&C.nameKey(x.name)===C.nameKey(name))){$('#formError').textContent='Введите уникальное название без запятых.';return false}
+ const entry={name,image:String(fd.get('image')||'')},next=structuredClone(content);
+ if(edit.isNew)rows.push(entry);else{
+   const previous=rows[edit.index];rows[edit.index]=entry;
+   if(previous.name!==name)for(const p of next.products){const values=ingredientNames(p[kind]);if(values.some(n=>C.nameKey(n)===C.nameKey(previous.name))){p[kind]=values.map(n=>C.nameKey(n)===C.nameKey(previous.name)?name:n).join(', ');p.verified=false}}
+ }
+ next.settings[C.catalogKey(kind)]=rows;return persist(next);
+}
 function newItem(){
- if(tab==='products'){if(!content.categories.length){notify('Сначала создайте категорию.',true);return null}return {id:id('product'),category:categoryFilter||content.categories[0].id,name:'',quantity:'',description:'',price:0,tile:0,image:'',weight:'',energy:'',ingredients:'',allergens:'',protein:'',fat:'',carbs:'',visible:true,available:true,newProduct:false,verified:false}}
+ if(tab==='products'||tab==='addons'){if(tab==='addons'&&!content.categories.some(c=>c.id==='extras')){notify('Сначала создайте или восстановите категорию Dodatki.',true);return null}if(!content.categories.length){notify('Сначала создайте категорию.',true);return null}return {id:id('product'),category:tab==='addons'?'extras':categoryFilter||content.categories[0].id,name:'',quantity:'',description:'',price:0,tile:0,image:'',weight:'',energy:'',ingredients:'',allergens:'',protein:'',fat:'',carbs:'',visible:true,available:true,newProduct:false,verified:false,extraIds:[]}}
  if(tab==='categories')return {id:id('cat'),name:'',visible:true,quick:false,quickName:'',tile:0};
  return {id:id('banner'),title:'',subtitle:'',button:'Zobacz menu',category:content.categories[0]?.id||'',image:'',tile:0,visible:true}
 }
-function openEditor(item,isNew=false){if(!unlocked)return;edit={tab,id:item.id,item:structuredClone(item),isNew};$('#modalHeading').textContent=(isNew?'Добавить ':'Редактировать ')+({products:'товар',categories:'категорию',banners:'баннер'}[tab]);$('#formError').textContent='';let f='';
- if(tab==='products')f=field('name','Название блюда',item.name,{required:true,full:true})+'<label class="field"><span>Категория</span><select name="category" required>'+categoryOptions(item.category)+'</select></label>'+field('price','Цена, zł',item.price,{type:'number',required:true})+field('quantity','Порция (например, 8 szt.)',item.quantity)+field('weight','Вес / объём',item.weight)+field('description','Краткое описание',item.description,{area:true,full:true,max:1000})+imageEditor(item.image,item.tile)+selectTile(item.tile)+section('Состав и пищевая ценность')+field('ingredients','Состав через запятую',item.ingredients,{area:true,full:true})+field('allergens','Аллергены через запятую',item.allergens,{area:true,full:true})+field('energy','Энергия (например, 189 kcal / 100 g)',item.energy)+field('protein','Белки',item.protein)+field('fat','Жиры',item.fat)+field('carbs','Углеводы',item.carbs)+checkbox('verified','Состав и пищевая ценность проверены по реальной рецептуре',item.verified)+section('Видимость товара')+checkbox('visible','Показывать на сайте',item.visible)+checkbox('available','Доступен к заказу (снять галочку для стоп-листа)',item.available)+checkbox('newProduct','Метка «Новинка»',item.newProduct);
+function openEditor(item,isNew=false){if(!unlocked)return;edit={tab:tab==='addons'?'products':tab,id:item.id,item:structuredClone(item),isNew};$('#modalHeading').textContent=(isNew?'Добавить ':'Редактировать ')+({products:'товар',categories:'категорию',banners:'баннер',addons:'добавку'}[tab]);$('#formError').textContent='';let f='';
+ if(tab==='products'||tab==='addons')f=field('name','Название блюда',item.name,{required:true,full:true})+'<label class="field"><span>Категория</span><select name="category" required>'+(tab==='addons'?'<option value="extras">Dodatki</option>':categoryOptions(item.category))+'</select></label>'+field('price','Цена, zł',item.price,{type:'number',required:true})+field('quantity','Порция (например, 8 szt.)',item.quantity)+field('weight','Вес / объём',item.weight)+field('description','Краткое описание',item.description,{area:true,full:true,max:1000})+imageEditor(item.image,item.tile)+selectTile(item.tile)+section('Состав')+recipePicker('ingredients',item.ingredients)+section('Аллергены')+recipePicker('allergens',item.allergens)+(item.category==='extras'&&tab==='addons'?'':addonPicker(item))+section('Пищевая ценность')+field('energy','Энергия (например, 189 kcal / 100 g)',item.energy)+field('protein','Белки',item.protein)+field('fat','Жиры',item.fat)+field('carbs','Углеводы',item.carbs)+checkbox('verified','Состав и пищевая ценность проверены по реальной рецептуре',item.verified)+section('Видимость товара')+checkbox('visible','Показывать на сайте',item.visible)+checkbox('available','Доступен к заказу (снять галочку для стоп-листа)',item.available)+checkbox('newProduct','Метка «Новинка»',item.newProduct);
  else if(tab==='categories')f=field('name','Название категории',item.name,{required:true,full:true})+checkbox('visible','Показывать категорию на сайте',item.visible)+checkbox('quick','Показывать в быстрых переходах под баннерами',item.quick)+field('quickName','Подпись быстрого перехода',item.quickName,{full:true})+selectTile(item.tile);
  else f=field('title','Заголовок (можно в несколько строк)',item.title,{area:true,full:true,required:true,max:150})+field('subtitle','Подзаголовок',item.subtitle,{full:true})+field('button','Текст кнопки',item.button)+'<label class="field"><span>Переход в категорию</span><select name="category"><option value="">Без ссылки</option>'+categoryOptions(item.category)+'</select></label>'+imageEditor(item.image,item.tile)+selectTile(item.tile)+checkbox('visible','Показывать баннер',item.visible);
- fields.innerHTML='<div class="fields">'+f+'</div>';bindImage(fields,item.tile);dialog.showModal();
+ fields.innerHTML='<div class="fields">'+f+'</div>';bindImage(fields,item.tile);bindPickers();dialog.showModal();
 }
-form.onsubmit=ev=>{ev.preventDefault();if(!unlocked||!edit)return;if(fields.querySelector('[data-upload]:disabled')){$('#formError').textContent='Дождитесь загрузки фото.';return}const o={...edit.item,...Object.fromEntries(new FormData(form))};for(const ch of fields.querySelectorAll('input[type=checkbox]'))o[ch.name]=ch.checked;if('tile'in o)o.tile=Number(o.tile);if('price'in o)o.price=Number(o.price);for(const k of ['name','title'])if(k in o&&!o[k].trim()){$('#formError').textContent='Введите название.';return}const list=[...content[edit.tab]],i=list.findIndex(x=>x.id===o.id);if(i<0)list.push(o);else list[i]=o;if(persist({...content,[edit.tab]:list})){dialog.close();edit=null;render()}};
+form.onsubmit=ev=>{ev.preventDefault();if(!unlocked||!edit)return;if(fields.querySelector('[data-upload]:disabled')){$('#formError').textContent='Дождитесь загрузки фото.';return}if(edit.registry){if(saveRegistry()){dialog.close();edit=null;render()}return}
+ const o={...edit.item,...Object.fromEntries(new FormData(form))};for(const ch of fields.querySelectorAll('input[type=checkbox][name]'))o[ch.name]=ch.checked;
+ if(edit.tab==='products'){
+   for(const kind of ['ingredients','allergens']){
+     const selected=selectedValues(kind),previous=ingredientNames(edit.item[kind]);
+     if(selected.length===previous.length&&selected.every(n=>previous.includes(n)))o[kind]=edit.item[kind];else{o[kind]=selected.join(', ')}
+   }
+   const ids=o.withExtras&&o.category!=='extras'?selectedValues('extraIds'):[];
+   if(o.withExtras&&o.category!=='extras'&&!ids.length){$('#formError').textContent='Выберите хотя бы одну добавку или снимите галочку.';return}
+   o.extraIds=ids;
+   delete o.withExtras;
+ }if('tile'in o)o.tile=Number(o.tile);if('price'in o)o.price=Number(o.price);for(const k of ['name','title'])if(k in o&&!o[k].trim()){$('#formError').textContent='Введите название.';return}const list=[...content[edit.tab]],i=list.findIndex(x=>x.id===o.id);if(i<0)list.push(o);else list[i]=o;if(persist({...content,[edit.tab]:list})){dialog.close();edit=null;render()}};
 $('#closeEditor').onclick=$('#cancelEditor').onclick=()=>{dialog.close();edit=null};
 function publicationRows(rows){
  const kinds={add:['Добавление','change-add'],update:['Изменение','change-update'],remove:['Удаление','change-remove'],order:['Порядок','change-order']};
@@ -70,7 +132,7 @@ function publishView(){
  '<div class="publish-actions changes-actions"><button class="button primary" data-action="publish" '+(blocked?'disabled':'')+'>'+(publishing?'Публикуем…':'Опубликовать изменения'+(count?' ('+count+')':''))+'</button>'+(count?'<button class="button secondary danger" data-action="reset" '+(publishing?'disabled':'')+'>Отменить все изменения</button>':'')+'</div></div>'+
  '<details class="surface publish-card backup-card"><summary>Резервная копия и импорт</summary><div class="publish-actions"><button class="button secondary" data-action="export">Экспортировать каталог JSON</button><button class="button secondary" data-action="import" '+(publishing?'disabled':'')+'>Импорт</button></div></details>';
 }
-function render(){if(!unlocked)return;document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));$('#pageTitle').textContent=names[tab];({products,categories,banners,settings,publish:publishView}[tab])()}
+function render(){if(!unlocked)return;document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));$('#pageTitle').textContent=names[tab];({products,categories,ingredients:()=>registryRows('ingredients'),allergens:()=>registryRows('allergens'),addons,banners,settings,publish:publishView}[tab])()}
 let fetchingPublished=false;
 async function refreshPublished(){
   if(!unlocked||fetchingPublished||publishing)return;fetchingPublished=true;const g=generation;
@@ -122,14 +184,26 @@ panel.onclick=async ev=>{if(!unlocked)return;const b=ev.target.closest('[data-ac
    }catch(err){if(g===generation&&unlocked){failed=true;notify(err.message,true)}}
    finally{if(g===generation){publishing=false;publishMessage='';render();if(failed)void refreshPublished()}}return;
  }
- if(!['products','categories','banners'].includes(tab))return;
- const list=content[tab],idx=list.findIndex(x=>x.id===key),item=list[idx];
+ if(isRegistry(tab)){
+   const index=Number(key),rows=C.catalog(content,tab),entry=rows[index];
+   if(action==='registry-add'){openRegistry(tab,null);return}
+   if(action==='registry-edit'){openRegistry(tab,index);return}
+   if(action==='registry-delete'&&entry){
+     if(content.products.some(p=>ingredientNames(p[tab]).some(n=>C.nameKey(n)===C.nameKey(entry.name)))){notify('Сначала уберите эту позицию из состава товаров.',true);return}
+     if(!confirm('Удалить «'+entry.name+'» из справочника?'))return;
+     if(persist({...content,settings:{...content.settings,[C.catalogKey(tab)]:rows.filter((_,i)=>i!==index)}}))render();
+   }
+   return;
+ }
+ if(!['products','categories','banners','addons'].includes(tab))return;
+ const group=tab==='addons'?'products':tab;
+ const list=content[group],idx=list.findIndex(x=>x.id===key),item=list[idx];
  if(action==='add'){const x=newItem();if(x)openEditor(x,true);return}
  if(!item)return;if(action==='edit'){openEditor(item);return}
- let next=structuredClone(content), rows=next[tab],x=rows[idx];
+ let next=structuredClone(content), rows=next[group],x=rows[idx];
  if(action==='toggle')x.visible=!x.visible;
  else if(action==='stock')x.available=!x.available;
- else if(action==='delete'){if(tab==='categories'&&next.products.some(p=>p.category===key)){notify('Сначала переместите товары из этой категории.',true);return}if(!confirm('Удалить «'+(item.name||item.title)+'» из черновика?'))return;rows.splice(idx,1);if(tab==='categories')next.banners.forEach(b=>{if(b.category===key)b.category=''});}
+ else if(action==='delete'){if(tab==='categories'&&next.products.some(p=>p.category===key)){notify('Сначала переместите товары из этой категории.',true);return}if(!confirm('Удалить «'+(item.name||item.title)+'» из черновика?'))return;rows.splice(idx,1);if(group==='products'&&item.category==='extras')next.products.forEach(p=>{if(Array.isArray(p.extraIds))p.extraIds=p.extraIds.filter(id=>id!==key)});if(tab==='categories')next.banners.forEach(b=>{if(b.category===key)b.category=''});}
  else if(action==='up'||action==='down'){const n=idx+(action==='up'?-1:1);if(n<0||n>=rows.length)return;[rows[idx],rows[n]]=[rows[n],rows[idx]]}
  else return;
  if(persist(next))render();
