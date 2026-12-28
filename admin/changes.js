@@ -14,7 +14,7 @@
     if(k==='available')return x?'В наличии':'Стоп-лист';
     if(k==='deliveryZones'&&Array.isArray(x))return x.map(z=>z.name+' · '+(z.enabled?'активна':'отключена')+' · '+z.fee+' zł · мин. '+z.minimum+' zł · бесплатно от '+(z.freeFrom??'—')+' · '+z.minMinutes+'–'+z.maxMinutes+' мин · '+(z.pickupId||'все рестораны')+' · цвет '+z.color+' · граница '+z.polygon.map(p=>p.join(',')).join(' / ')).join('; ')||'—';
     if(k==='pickupLocations'&&Array.isArray(x))return x.map(p=>[p.name,p.address,p.city,p.hours,p.point?'('+p.point.lat+', '+p.point.lng+')':''].filter(Boolean).join(' · ')).join('; ')||'—';
-    if(k==='localeTranslations'&&Array.isArray(x))return x.map(v=>v.source+' — '+['en','uk','ru'].filter(l=>v[l]).map(l=>l.toUpperCase()+': '+v[l]).join(' / ')).join('; ')||'—';
+    if(k==='localeTranslations'&&Array.isArray(x))return x.map(v=>v.source+' — '+['pl','en','uk','ru'].filter(l=>v[l]).map(l=>l.toUpperCase()+': '+v[l]).join(' / ')).join('; ')||'—';
     if(Array.isArray(x))return x.map(v=>typeof v==='object'?v.name+(v.image?' — '+v.image:''):k==='extraIds'?(products.get(v)||v):v).join(', ')||'—';
     if(typeof x==='boolean')return x?'Да':'Нет';
     if(typeof x==='string'&&x.startsWith('data:image/'))return 'Встроенное фото';
@@ -49,7 +49,7 @@
       if(k==='localeTranslations'){
         const a=new Map((base.settings[k]||[]).map(v=>[v.source,v])),b=new Map((draft.settings[k]||[]).map(v=>[v.source,v]));
         for(const source of new Set([...a.keys(),...b.keys()])){
-          const changes=['en','uk','ru'].filter(l=>!same(a.get(source)?.[l],b.get(source)?.[l])).map(l=>({label:l==='uk'?'UA':l.toUpperCase(),before:a.get(source)?.[l]||'—',after:b.get(source)?.[l]||'—'}));
+          const changes=['pl','en','uk','ru'].filter(l=>!same(a.get(source)?.[l],b.get(source)?.[l])).map(l=>({label:l==='uk'?'UA':l.toUpperCase(),before:a.get(source)?.[l]||'—',after:b.get(source)?.[l]||'—'}));
           if(changes.length)rows.push({group:'Переводы',kind:'update',title:source,details:changes});
         }continue;
       }
@@ -114,6 +114,20 @@
       result[group]=[...new Set(order)].filter(id=>merged.has(id)).map(id=>merged.get(id));
     }
     for(const k of new Set([...Object.keys(local.settings),...Object.keys(remote.settings),...Object.keys(base?.settings||{})])){
+      if(k==='localeTranslations'){
+        const maps=[base?.settings[k],local.settings[k],remote.settings[k]].map(rows=>new Map((rows||[]).map(r=>[r.source,r])));
+        const [b,l,r]=maps, rows=[];
+        for(const source of new Set([...r.keys(),...l.keys(),...b.keys()])){
+          const entry={source};
+          for(const lang of ['pl','en','uk','ru']){
+            const value=pick('settings/'+k+'/'+encodeURIComponent(source)+'/'+lang,'Переводы',source+' · '+(lang==='uk'?'UA':lang.toUpperCase()),b.get(source)?.[lang],l.get(source)?.[lang],r.get(source)?.[lang],lang);
+            if(value!==undefined)entry[lang]=value;
+          }
+          if(Object.keys(entry).length>1)rows.push(entry);
+        }
+        if(rows.length)result.settings[k]=rows.sort((a,b)=>a.source.localeCompare(b.source,'pl'));else delete result.settings[k];
+        continue;
+      }
       const x=pick('settings/'+k,names.settings,fieldLabel(k),base?.settings[k],local.settings[k],remote.settings[k],k);
       if(x===undefined)delete result.settings[k];else result.settings[k]=structuredClone(x);
     }

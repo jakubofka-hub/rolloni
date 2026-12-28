@@ -12,12 +12,12 @@
  // Support pages emitted by previously deployed SEO generators.
  if(!window.RolloniI18n){
   const loadScript=name=>new Promise((resolve,reject)=>{const script=document.createElement('script');script.src=new URL(name,root).href;script.onload=resolve;script.onerror=reject;document.head.append(script)});
-  try{await loadScript('i18n-dictionary.js?v=1');await loadScript('i18n.js?v=2');
+  try{await loadScript('i18n-dictionary.js?v=1');await loadScript('i18n.js?v=3');
     const css=document.createElement('link');css.rel='stylesheet';css.href=new URL('style.css?v=25',root).href;document.head.insertBefore(css,document.querySelector('link[href*="seo-pages.css"]'));
   }catch(err){console.warn('Language resources unavailable:',err.message)}
  }
  window.RolloniI18n?.setCatalog(r.content.settings.localeTranslations);
- if(window.RolloniI18n)document.title=window.RolloniI18n.t(document.title);
+ if(window.RolloniI18n){const t=window.RolloniI18n.t;document.title=t(document.title);for(const node of document.querySelectorAll('meta[name="description"],meta[property="og:title"],meta[property="og:description"],meta[name="twitter:title"],meta[name="twitter:description"]')){const value=node.getAttribute('content');if(value)node.setAttribute('content',t(value))}}
  const cat=x=>r.content.categories.find(c=>c.id===x&&c.visible);
  const product=x=>r.content.products.find(p=>p.id===x&&p.visible&&cat(p.category));
  if(kind&&id&&r.remote&&manifest?.revision!==r.revision){

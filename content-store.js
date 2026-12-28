@@ -98,7 +98,7 @@
     const seen=new Set(),out=[];
     for(const row of rows){
       const source=text(row?.source,4000).trim().normalize('NFC');if(!source||seen.has(source))throw Error('Повторяющийся или пустой исходный текст перевода.');seen.add(source);
-      const entry={source};for(const lang of ['en','uk','ru']){const value=text(row?.[lang],4000).trim();if(value)entry[lang]=value}
+      const entry={source};for(const lang of ['pl','en','uk','ru']){const value=text(row?.[lang],4000).trim();if(value)entry[lang]=value}
       if(Object.keys(entry).length>1)out.push(entry);
     }return out;
   }
@@ -144,7 +144,7 @@
     const c=cfg();if(!c)throw Error('Supabase ещё не подключён.');
     const {token,headers,timeoutMs=10000,...rest}=options;
     const r=await fetch(c.url+path,{...rest,headers:{apikey:c.key,...(token?{Authorization:'Bearer '+token}:{}),...headers},signal:AbortSignal.timeout(timeoutMs)});
-    if(!r.ok){let msg='Сервер отклонил запрос ('+r.status+'). Проверьте подключение, права доступа и версию каталога.';if(path==='/functions/v1/rolloni-publish-seo'){if(r.status===404)msg='Функция rolloni-publish-seo ещё не развёрнута.';else{try{const x=await r.json();if(typeof x.error==='string'&&x.error.length<300)msg=x.error}catch{}}}if(path==='/functions/v1/rolloni-upload-images'){if(r.status===404)msg='Функция загрузки фото ещё не развёрнута в Supabase.';else{try{const x=await r.json();if(typeof x.error==='string'&&x.error.length<300)msg=x.error}catch{}}}const er=Error(msg);er.status=r.status;throw er}
+    if(!r.ok){let msg='Сервер отклонил запрос ('+r.status+'). Проверьте подключение, права доступа и версию каталога.';if(path==='/functions/v1/rolloni-publish-seo'){if(r.status===404)msg='Функция rolloni-publish-seo ещё не развёрнута.';else{try{const x=await r.json();if(typeof x.error==='string'&&x.error.length<300)msg=x.error}catch{}}}if(path==='/functions/v1/rolloni-upload-images'){if(r.status===404)msg='Функция загрузки фото ещё не развёрнута в Supabase.';else{try{const x=await r.json();if(typeof x.error==='string'&&x.error.length<300)msg=x.error}catch{}}}if(path==='/functions/v1/rolloni-translate'){if(r.status===404)msg='Функция автоперевода ещё не развёрнута.';else{try{const x=await r.json();if(typeof x.error==='string'&&x.error.length<300)msg=x.error}catch{}}}const er=Error(msg);er.status=r.status;throw er}
     return r.status===204?null:r.json();
   }
   async function defaults(){
@@ -215,5 +215,6 @@
     return result;
   }
   async function publishSeo(token){if(!token)throw Error("Войдите как администратор.");return request("/functions/v1/rolloni-publish-seo",{method:"POST",token,timeoutMs:100000,headers:{"Content-Type":"application/json"},body:"{}"})}
-  root.RolloniContent={publishSeo,clean,cleanDeliveryZones,zoneContains,deliveryQuote,esc,image,filePath,defaultImageKeys,resolveImage,splitList,nameKey,catalogKey,catalog,productExtraIds,assertFilePaths,draft,save,backupDraft,recovery,clear,defaults,published,configured:()=>!!cfg(),login,isAdmin,verifySession,logout,forgetSession,migrateDraft,publishDelta,uploadMedia};
+  async function translate(body,token){if(!token)throw Error('Войдите как администратор.');return request('/functions/v1/rolloni-translate',{method:'POST',token,timeoutMs:80000,headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})}
+  root.RolloniContent={translate,publishSeo,clean,cleanDeliveryZones,zoneContains,deliveryQuote,esc,image,filePath,defaultImageKeys,resolveImage,splitList,nameKey,catalogKey,catalog,productExtraIds,assertFilePaths,draft,save,backupDraft,recovery,clear,defaults,published,configured:()=>!!cfg(),login,isAdmin,verifySession,logout,forgetSession,migrateDraft,publishDelta,uploadMedia};
 })(window);

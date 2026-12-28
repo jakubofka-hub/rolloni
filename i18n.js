@@ -12,9 +12,10 @@
    return typeof value==='string'&&value?value:null;
  }
  function t(value,lang=language,overrides=custom){
-   const original=String(value??'');if(lang==='pl'||!languages.includes(lang)||!original.trim())return original;
+   const original=String(value??'');if(!languages.includes(lang)||!original.trim())return original;
    const s=original.trim(),white=original.slice(0,original.indexOf(s)),end=original.slice(original.indexOf(s)+s.length);
    const get=x=>exact(x,lang,overrides), direct=get(s);if(direct)return white+direct+end;
+   if(lang==='pl'){const separator=[' | ',' · ',' / ',', '].find(x=>s.includes(x));if(separator)return white+s.split(separator).map(x=>t(x,lang,overrides)).join(separator)+end;const prefix=s.match(/^(Dodaj |Szczegóły: |Ulubione: |Zmniejsz ilość: |Zwiększ ilość: )/);return prefix?white+prefix[0]+t(s.slice(prefix[0].length),lang,overrides)+end:original;}
    let out=s;
    const multi='Wpisz adres lub wskaż punkt na mapie.';
    if(s.startsWith(multi+' '))out=t(multi,lang,overrides)+' '+t(s.slice(multi.length+1),lang,overrides);
@@ -29,6 +30,7 @@
    }
    else if(s.includes(' | '))out=s.split(' | ').map(x=>t(x,lang,overrides)).join(' | ');
    else if(s.includes(' · '))out=s.split(' · ').map(x=>t(x,lang,overrides)).join(' · ');
+   else if(s.includes(' / '))out=s.split(' / ').map(x=>t(x,lang,overrides)).join(' / ');
    else if(/^Dostawa \d/.test(s))out=get('Dostawa')+s.slice(7);
    else if(s.includes(', ')&&!/\d, \d/.test(s)){const parts=s.split(', ');if(parts.some(x=>get(x)))out=parts.map(x=>get(x)||x).join(', ')}
    if(out===s||/\d/.test(out)){
@@ -55,8 +57,8 @@
     document.addEventListener('keydown',e=>{if(e.key==='Escape'&&widget.open){widget.open=false;widget.querySelector('summary').focus()}});
  }
  let started=false;
- function start(){if(started||!document.body)return;started=true;document.documentElement.lang=language;mountSelector();scan(document.body);if(language!=='pl'){const observer=new MutationObserver(records=>{for(const r of records){if(r.type==='characterData')updateText(r.target);else if(r.type==='attributes')updateAttr(r.target);else for(const n of r.addedNodes)scan(n)}});observer.observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:attrs});}}
- root.RolloniI18n={t,language,setCatalog,overrideMap,start,codes};
+ function start(){if(started||!document.body)return;started=true;document.documentElement.lang=language;mountSelector();scan(document.body);{const observer=new MutationObserver(records=>{for(const r of records){if(r.type==='characterData')updateText(r.target);else if(r.type==='attributes')updateAttr(r.target);else for(const n of r.addedNodes)scan(n)}});observer.observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:attrs});}}
+ root.RolloniI18n={t,known:exact,language,setCatalog,overrideMap,start,codes};
  // Admin uses the dictionary for suggested translations only; its own UI stays Russian.
  if(!document.currentScript?.hasAttribute('data-admin')){if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start()}
 })(window);
