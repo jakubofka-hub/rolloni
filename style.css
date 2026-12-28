@@ -667,3 +667,11 @@ body{background:#fff}
  .detail-title-action{width:30px;height:30px}
  .detail-title-action svg{width:17px;height:17px}
 }
+
+/* Navigation opens beside its left-hand trigger; ordering stays on the right. */
+.site-shell{transition:width var(--panel-motion),margin-left var(--panel-motion)}
+.drawer[data-side=left]{inset:0 auto 0 0;border-left:0;border-right:1px solid var(--theme-line);box-shadow:7px 0 20px #211d1710}
+.drawer[data-side=left][hidden]{transform:translateX(-100%)}
+@media(min-width:861px){body.drawer-open.drawer-left .site-shell{margin-left:var(--drawer-width)}}
+@media(max-width:860px){body.drawer-open.drawer-left .site-shell{margin-left:0}.drawer[data-side=left]{box-shadow:8px 0 30px #0002}}
+@media(prefers-reduced-motion:reduce){.site-shell{transition:none}}
