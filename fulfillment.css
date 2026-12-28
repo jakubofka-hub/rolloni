@@ -80,3 +80,4 @@
  .fulfillment-map .leaflet-top{top:40px}
 }
 .fulfillment-map-tools button[hidden]{display:none!important}
+.fulfillment-zone{background:var(--soft,#edf6f3);border:1px solid #dfe7e4;padding:9px 12px;border-radius:9px;font-size:12px;margin:8px 0;color:var(--ink,#172624)}.fulfillment-zone[data-error=true]{background:#fff3e7;border-color:#efd9be;color:#825026}.checkout-zone-summary:empty{display:none}.checkout-zone-summary{margin:8px 0;font-size:13px}.checkout-zone-summary p{margin:4px 0}

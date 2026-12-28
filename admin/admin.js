@@ -1,7 +1,7 @@
 (async()=>{
 'use strict';
 const SEO=window.RolloniSEO, C=window.RolloniContent, M=window.RolloniMedia, e=C.esc, panel=document.querySelector('#panel'), dialog=document.querySelector('#editor'), form=document.querySelector('#editorForm'), fields=document.querySelector('#editorFields');
-const names={products:'Товары',categories:'Категории',ingredients:'Составляющие',allergens:'Аллергены',addons:'Добавки',banners:'Слайд-шоу',settings:'Настройки сайта',publish:'Публикация'};
+const names={products:'Товары',categories:'Категории',ingredients:'Составляющие',allergens:'Аллергены',addons:'Добавки',banners:'Слайд-шоу',zones:'Зоны доставки',settings:'Настройки сайта',publish:'Публикация'};
 let tab='products',search='',categoryFilter='',content,publishedContent,draftBase=null,publishedRevision=null,revision=null,token=null,remote=false,edit=null,toastTimer,unlocked=false,checking=false,generation=0,publishing=false,publishMessage='';
 const $=s=>document.querySelector(s), id=prefix=>prefix+'-'+(crypto.randomUUID?.().replaceAll('-','')||Date.now().toString(36)+Math.random().toString(36).slice(2));
 const imagePath=x=>M.url(x)||(x.startsWith('data:')||x.startsWith('https:')?x:'../'+x);
@@ -180,7 +180,7 @@ function publishView(){
  '<div class="surface publish-card"><h2>SEO-страницы</h2><p>Обновляются из опубликованного каталога. Индексация: '+(SEO.canIndex(publishedContent.settings)?'включена':'выключена')+'.</p><button class="button secondary" data-action="seo-refresh" '+(publishing||!remote?'disabled':'')+'>Обновить SEO-страницы</button></div>'+
  '<details class="surface publish-card backup-card"><summary>Резервная копия и импорт</summary><div class="publish-actions"><button class="button secondary" data-action="export">Экспортировать каталог JSON</button><button class="button secondary" data-action="import" '+(publishing?'disabled':'')+'>Импорт</button>'+(C.recovery()?'<button class="button secondary" data-action="recovery">Скачать предыдущий черновик JSON</button>':'')+'</div></details>';
 }
-function render(){if(!unlocked)return;document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));$('#pageTitle').textContent=names[tab];({products,categories,ingredients:()=>registryRows('ingredients'),allergens:()=>registryRows('allergens'),addons,banners,settings,publish:publishView}[tab])()}
+function render(){if(!unlocked)return;RolloniZonesAdmin.dispose();document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));$('#pageTitle').textContent=names[tab];({products,categories,ingredients:()=>registryRows('ingredients'),allergens:()=>registryRows('allergens'),addons,banners,zones:()=>RolloniZonesAdmin.mount({panel,settings:content.settings,save:rows=>persist({...content,settings:{...content.settings,deliveryZones:rows}}),notify,id,refresh:render}),settings,publish:publishView}[tab])()}
 let fetchingPublished=false;
 async function refreshPublished(){
   if(!unlocked||fetchingPublished||publishing||dialog.open)return;fetchingPublished=true;const g=generation;
@@ -263,7 +263,7 @@ panel.onclick=async ev=>{if(!unlocked)return;const b=ev.target.closest('[data-ac
 const authScreen=$('#authScreen'),authForm=$('#authForm'),authChecking=$('#authChecking'),authError=$('#authError'),layout=$('#adminLayout');
 function showError(message){authError.textContent=message||'';authError.hidden=!message}
 function lock(message=''){
-  generation++;M.release();unlocked=false;token=null;content=undefined;publishedContent=undefined;draftBase=null;publishedRevision=null;revision=null;edit=null;remote=false;publishing=false;
+  generation++;RolloniZonesAdmin.dispose();M.release();unlocked=false;token=null;content=undefined;publishedContent=undefined;draftBase=null;publishedRevision=null;revision=null;edit=null;remote=false;publishing=false;
   layout.hidden=true;layout.inert=true;if(dialog.open)dialog.close();panel.innerHTML='';fields.innerHTML='';
   $('#toast').hidden=true;authScreen.hidden=false;authChecking.hidden=true;authForm.hidden=false;authForm.reset();showError(message);
 }

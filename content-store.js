@@ -52,6 +52,47 @@
     if(/data:\s*image\//i.test(JSON.stringify(content)))throw Error('В базе нельзя хранить изображения в формате data URL.');
     return content;
   }
+  // Delivery zones are polygon rings in [latitude, longitude] order. The first
+  // enabled matching zone wins. No synthetic zones are created on upgrade.
+  const zonePoint=p=>Array.isArray(p)&&p.length===2&&Number.isFinite(p[0])&&Number.isFinite(p[1])&&Math.abs(p[0])<=90&&Math.abs(p[1])<=180;
+  const orient=(a,b,c)=>(b[1]-a[1])*(c[0]-a[0])-(b[0]-a[0])*(c[1]-a[1]);
+  const onSegment=(a,b,p)=>Math.abs(orient(a,b,p))<1e-10&&p[0]>=Math.min(a[0],b[0])-1e-9&&p[0]<=Math.max(a[0],b[0])+1e-9&&p[1]>=Math.min(a[1],b[1])-1e-9&&p[1]<=Math.max(a[1],b[1])+1e-9;
+  function intersects(a,b,c,d){const o=orient(a,b,c),p=orient(a,b,d),q=orient(c,d,a),r=orient(c,d,b);return (o*p<0&&q*r<0)||onSegment(a,b,c)||onSegment(a,b,d)||onSegment(c,d,a)||onSegment(c,d,b)}
+  function zonePolygon(raw){
+    if(!Array.isArray(raw)||raw.length<3||raw.length>200||raw.some(p=>!zonePoint(p)))throw Error('Нарисуйте границу из 3–200 точек.');
+    const ring=raw.map(p=>p.map(x=>Number(x.toFixed(6))));
+    if(new Set(ring.map(p=>p.join(','))).size!==ring.length)throw Error('Точки границы не должны повторяться.');
+    let area=0;const [y,x]=ring[0];for(let i=0;i<ring.length;i++){const a=ring[i],b=ring[(i+1)%ring.length];area+=(a[1]-x)*(b[0]-y)-(b[1]-x)*(a[0]-y);for(let j=i+2;j<ring.length;j++){if(i===0&&j===ring.length-1)continue;if(intersects(a,b,ring[j],ring[(j+1)%ring.length]))throw Error('Граница пересекает сама себя. Исправьте точки.');}}
+    if(Math.abs(area)<1e-10)throw Error('Граница должна охватывать площадь.');
+    return ring;
+  }
+  function cleanDeliveryZones(raw,pickups=[]){
+    if(!Array.isArray(raw)||raw.length>100)throw Error('Неверный список зон доставки (максимум 100).');
+    const seen=new Set(),branchIds=new Set(pickups.map(p=>p.id));
+    const cash=(v,label)=>{if(!Number.isFinite(v)||v<0||v>100000)throw Error('Неверное значение: '+label);return Math.round(v*100)/100};
+    return raw.map(z=>{
+      const name=text(z?.name,100).trim(),branch=text(z?.pickupId,64);
+      if(!id(z?.id)||seen.has(z.id)||!name)throw Error('Укажите уникальную зону доставки и её название.');seen.add(z.id);
+      if(branch&&!branchIds.has(branch))throw Error('Зона «'+name+'» привязана к удалённому ресторану.');
+      if(!/^#[0-9a-f]{6}$/i.test(z.color||''))throw Error('Выберите цвет зоны.');
+      if(!Number.isInteger(z.minMinutes)||!Number.isInteger(z.maxMinutes)||z.minMinutes<1||z.maxMinutes<z.minMinutes||z.maxMinutes>1440)throw Error('Укажите корректное время доставки (1–1440 мин).');
+      return {id:z.id,name,color:z.color.toLowerCase(),enabled:z.enabled!==false,pickupId:branch,fee:cash(z.fee,'стоимость доставки'),minimum:cash(z.minimum,'минимальная сумма'),freeFrom:z.freeFrom==null?null:cash(z.freeFrom,'бесплатная доставка от'),minMinutes:z.minMinutes,maxMinutes:z.maxMinutes,polygon:zonePolygon(z.polygon)};
+    });
+  }
+  function zoneContains(ring,point){
+    if(!point||!zonePoint([point.lat,point.lng]))return false;const p=[point.lat,point.lng];let inside=false;
+    for(let i=0,j=ring.length-1;i<ring.length;j=i++){const a=ring[j],b=ring[i];if(onSegment(a,b,p))return true;if((a[0]>p[0])!==(b[0]>p[0])&&p[1]<(b[1]-a[1])*(p[0]-a[0])/(b[0]-a[0])+a[1])inside=!inside;}
+    return inside;
+  }
+  function deliveryQuote(settings,point,subtotal=0,mode='delivery'){
+    if(mode==='pickup')return {status:'ok',fee:0,minimum:0,zone:null};
+    if(!Array.isArray(settings.deliveryZones))return {status:'unconfigured',fee:10,minimum:0,zone:null};
+    if(!point)return {status:'point',fee:null,minimum:0,zone:null};
+    const zone=settings.deliveryZones.find(z=>z.enabled&&zoneContains(z.polygon,point));
+    if(!zone)return {status:'outside',fee:null,minimum:0,zone:null};
+    const total=Math.round(subtotal*100),minimum=Math.round(zone.minimum*100),fee=zone.freeFrom!=null&&total>=Math.round(zone.freeFrom*100)?0:zone.fee;
+    return {status:total<minimum?'minimum':'ok',fee,minimum:zone.minimum,missing:Math.max(0,minimum-total)/100,zone};
+  }
   const clean=(raw)=>{
     if(!raw||raw.schema!==1||!Array.isArray(raw.categories)||!Array.isArray(raw.products)||!Array.isArray(raw.banners)||!raw.settings||typeof raw.settings!=='object')throw Error('Неверный формат каталога.');
     if(JSON.stringify(raw).length>MAX)throw Error('Каталог превышает 4 МБ. Уменьшите изображения или используйте ссылки.');
@@ -83,6 +124,7 @@
         return {id:x.id,name:text(x.name,160).trim(),address:text(x.address,300).trim(),city:text(x.city,160).trim(),hours:text(x.hours,120).trim(),point:point?{lat:point.lat,lng:point.lng}:null};
       });
     }
+    if(s.deliveryZones!=null)settings.deliveryZones=cleanDeliveryZones(s.deliveryZones,settings.pickupLocations||[]);
     const cleaned={schema:1,categories,products,banners,settings};root.RolloniSEO?.checkSlugs(cleaned);return cleaned;
   };
   const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -163,5 +205,5 @@
     return result;
   }
   async function publishSeo(token){if(!token)throw Error("Войдите как администратор.");return request("/functions/v1/rolloni-publish-seo",{method:"POST",token,timeoutMs:100000,headers:{"Content-Type":"application/json"},body:"{}"})}
-  root.RolloniContent={publishSeo,clean,esc,image,filePath,defaultImageKeys,resolveImage,splitList,nameKey,catalogKey,catalog,productExtraIds,assertFilePaths,draft,save,backupDraft,recovery,clear,defaults,published,configured:()=>!!cfg(),login,isAdmin,verifySession,logout,forgetSession,migrateDraft,publishDelta,uploadMedia};
+  root.RolloniContent={publishSeo,clean,cleanDeliveryZones,zoneContains,deliveryQuote,esc,image,filePath,defaultImageKeys,resolveImage,splitList,nameKey,catalogKey,catalog,productExtraIds,assertFilePaths,draft,save,backupDraft,recovery,clear,defaults,published,configured:()=>!!cfg(),login,isAdmin,verifySession,logout,forgetSession,migrateDraft,publishDelta,uploadMedia};
 })(window);
