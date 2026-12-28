@@ -710,3 +710,7 @@ body{background:#fff}
 .seo-header .language-switch{margin-right:auto}.seo-header{flex-wrap:wrap}
 @container(max-width:540px){.utility-inner{gap:4px}.language-switch summary{padding:0 4px;gap:3px;font-size:12px}.language-switch summary svg{width:16px;height:16px}.lang-chevron{display:none}.header-phone{font-size:12px}.utility-inner .header-phone svg{display:none}}
 @media(max-width:360px){.utility-inner .theme-switch{gap:0;padding:1px}.utility-inner .theme-switch button{width:20px;height:20px;padding:2px}.utility-inner .header-phone{gap:1px;font-size:11px}}
+
+/* Pin the new-product label to the photo independently of hover zoom. */
+.product-photo > .product-tag{position:absolute;left:8px;bottom:8px;z-index:2;margin:0;pointer-events:none}
+@media(max-width:560px){.product-photo > .product-tag{left:5px;bottom:5px}}
