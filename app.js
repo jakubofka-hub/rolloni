@@ -128,6 +128,7 @@ refreshHeader();updateCart();
 /* Product details. Recipe and nutrition data are sample content only. */
 const productDialog=document.getElementById('productDialog'),detailScroll=document.getElementById('detailScroll');
 let detailKey=null,detailCount=1,detailReturn=null,previousOverflow='';
+const detailExtraQuantities=new Map();
 function toggleFavorite(key){
  if(!items.has(key))return;
  const active=!favorites.includes(key);
@@ -152,25 +153,25 @@ function setupDetailRails(){
  detailScroll.querySelectorAll('.detail-rail').forEach(rail=>{
   const track=rail.querySelector('.rail-items'),prev=rail.querySelector('.rail-prev'),next=rail.querySelector('.rail-next');
   const update=()=>{const max=track.scrollWidth-track.clientWidth,overflow=max>2;prev.hidden=!overflow;next.hidden=!overflow;prev.disabled=track.scrollLeft<=2;next.disabled=track.scrollLeft>=max-2};
-  prev.onclick=()=>track.scrollBy({left:-Math.max(100,track.clientWidth*.75),behavior:'smooth'});
-  next.onclick=()=>track.scrollBy({left:Math.max(100,track.clientWidth*.75),behavior:'smooth'});
+  const step=()=>{const first=track.firstElementChild,second=first?.nextElementSibling;return first&&second?second.offsetLeft-first.offsetLeft:track.clientWidth};
+  prev.onclick=()=>track.scrollBy({left:-step(),behavior:'smooth'});
+  next.onclick=()=>track.scrollBy({left:step(),behavior:'smooth'});
   track.addEventListener('scroll',update,{passive:true});rail.updateArrows=update;update();
  });
 }
 window.addEventListener('resize',()=>{if(productDialog.open)detailScroll.querySelectorAll('.detail-rail').forEach(rail=>rail.updateArrows?.())});
 function renderDetailSections(p){
  const m=p[6],ingredients=(m.ingredients||p[2]||'').split(',').map(x=>x.trim()).filter(Boolean),allergens=(m.allergens||'').split(',').map(x=>x.trim()).filter(Boolean);
- const demo=m.verified?'':'<p class="detail-disclaimer">Dane demonstracyjne — wymagają potwierdzenia na podstawie receptury.</p>';
- document.getElementById('detailIngredients').innerHTML=ingredients.length?detailRail('ingredientRail',ingredients.map(name=>{const art=ingredientArt(name);return '<div class="ingredient-card'+(art?'':' ingredient-text-only')+'">'+art+'<span>'+esc(name)+'</span></div>'}).join(''))+demo:'<p class="detail-missing">Nie podano składu.</p>'+demo;
+ document.getElementById('detailIngredients').innerHTML=ingredients.length?detailRail('ingredientRail',ingredients.map(name=>{const art=ingredientArt(name);return '<div class="ingredient-card'+(art?'':' ingredient-text-only')+'">'+art+'<span>'+esc(name)+'</span></div>'}).join('')):'<p class="detail-missing">Nie podano składu.</p>';
  const rawEnergy=m.energy||'',energyMatch=rawEnergy.match(/(\d+(?:[.,]\d+)?)\s*kcal/i),basis=rawEnergy.match(/100\s*(ml|g)\b/i),energy=energyMatch?energyMatch[1]+' kcal':rawEnergy||'—';
  const entries=[['Kalorie',energy],['Białko',m.protein||'—'],['Tłuszcz',m.fat||'—'],['Węglowodany',m.carbs||'—'],['Sól',m.salt||'—']];
  document.getElementById('detailNutrition').innerHTML=(basis?'<p class="nutrition-head">Na 100 '+esc(basis[1])+' produktu</p>':'')+'<dl class="nutrition-tiles">'+entries.map(([label,value])=>'<div><dt>'+esc(label)+'</dt><dd>'+esc(value)+'</dd></div>').join('')+'</dl>';
- document.getElementById('detailAllergens').innerHTML=(!m.verified&&allergens.length?'<p class="detail-missing">Potencjalne alergeny w przykładowej recepturze.</p>':'')+(allergens.length?'<div class="allergen-list">'+allergens.map(name=>'<span class="allergen-chip">'+esc(name)+'</span>').join('')+'</div>':'<p class="detail-missing">Lista nie została jeszcze uzupełniona.</p>')+(m.verified&&allergens.length?'':'<p class="detail-disclaimer">Nie należy traktować tej informacji jako zapewnienia o braku alergenów. Przed zamówieniem zapytaj obsługę.</p>');
+ document.getElementById('detailAllergens').innerHTML=(!m.verified&&allergens.length?'<p class="detail-missing">Informacja o alergenach nie została zweryfikowana.</p>':'')+(allergens.length?'<div class="allergen-list">'+allergens.map(name=>'<span class="allergen-chip">'+esc(name)+'</span>').join('')+'</div>':'<p class="detail-missing">Lista nie została jeszcze uzupełniona.</p>')+(m.verified&&allergens.length?'':'<p class="detail-disclaimer">Nie należy traktować tej informacji jako zapewnienia o braku alergenów. Przed zamówieniem zapytaj obsługę.</p>');
 }
 function refreshDetailQty(){const p=items.get(detailKey);document.getElementById('detailQty').textContent=detailCount;document.getElementById('detailMinus').disabled=detailCount<=1;document.getElementById('detailPlus').disabled=detailCount>=99;document.getElementById('detailTotal').textContent=money(p[3]*detailCount+extraCost())}
 function openProduct(key,trigger){
  const p=items.get(key);if(!p||productDialog.open)return;
- detailKey=key;detailCount=1;detailReturn=trigger||document.activeElement;
+ detailKey=key;detailCount=1;detailExtraQuantities.clear();detailReturn=trigger||document.activeElement;
  const sample=[p[6].weight,p[6].energy];
  document.getElementById('productDialogTitle').textContent=p[0];
  document.getElementById('detailMeta').textContent=[p[1],...sample].filter(Boolean).join(' / ');
@@ -186,7 +187,7 @@ productDialog.addEventListener('close',()=>{document.body.style.overflow=previou
 document.getElementById('detailMinus').addEventListener('click',()=>{if(detailCount>1){detailCount--;refreshDetailQty()}});
 document.getElementById('detailPlus').addEventListener('click',()=>{if(detailCount<99){detailCount++;refreshDetailQty()}});
 document.getElementById('detailFavorite').addEventListener('click',()=>toggleFavorite(detailKey));
-document.getElementById('detailAdd').addEventListener('click',()=>{if(!detailKey||unavailable(items.get(detailKey)))return;cart[detailKey]=(cart[detailKey]||0)+detailCount;document.querySelectorAll('#detailExtras input:checked').forEach(el=>{cart[el.value]=(cart[el.value]||0)+1});updateCart();productDialog.close();toast('Dodano do koszyka')});
+document.getElementById('detailAdd').addEventListener('click',()=>{if(!detailKey||unavailable(items.get(detailKey)))return;cart[detailKey]=(cart[detailKey]||0)+detailCount;for(const [id,count] of detailExtraQuantities){if(count>0&&items.has(id)&&!unavailable(items.get(id)))cart[id]=(cart[id]||0)+count}updateCart();productDialog.close();toast('Dodano do koszyka')});
 
 /* Original ordering workflow, operating locally as an explicitly labelled demo. */
 const searchInput=document.getElementById('catalogSearch'),searchResults=document.getElementById('searchResults');
@@ -215,12 +216,33 @@ function renderDetailExtras(){
  const extras=(data.find(d=>d[0]==='extras')?.[2]||[]).filter(p=>!unavailable(p));
  if(['extras','drinks'].includes(items.get(detailKey)?.[6].category)||!extras.length){el.innerHTML='';return}
  el.innerHTML='<h3>Dodatki</h3>'+detailRail('extrasRail',extras.map(p=>{
-  const picture=p[6].image?'<span class="extra-art actual-photo"'+bgStyle(p[6].image)+'></span>':ingredientArt(p[0]);
-  return '<label class="extra-card"><input type="checkbox" value="'+esc(p[5])+'"><span class="extra-image">'+(picture||'<span class="extra-no-photo">+</span>')+'<span class="extra-check" aria-hidden="true">+</span></span><span class="extra-name">'+esc(p[0])+'</span><span class="extra-portion">'+esc([p[1],p[6].weight].filter(Boolean).join(' / '))+'</span><b class="extra-price">'+money(p[3])+'</b></label>';
+  const id=esc(p[5]),name=esc(p[0]),picture=p[6].image?'<span class="extra-art actual-photo"'+bgStyle(p[6].image)+'></span>':ingredientArt(p[0]);
+  return '<div class="extra-card" data-extra-id="'+id+'" data-count="0"><button class="extra-select" type="button" data-extra-action="select" aria-pressed="false" aria-label="Dodaj '+name+'">'+
+   '<span class="extra-image">'+(picture||'<span class="extra-no-photo">+</span>')+'</span><span class="extra-name">'+name+'</span><span class="extra-portion">'+esc([p[1],p[6].weight].filter(Boolean).join(' / '))+'</span><span class="extra-price">'+money(p[3])+'</span></button>'+
+   '<div class="extra-controls-slot"><button class="extra-select-hint" type="button" data-extra-action="select" aria-label="Dodaj '+name+'">+</button><div class="extra-stepper" hidden><button type="button" data-extra-action="minus" aria-label="Zmniejsz ilość: '+name+'">−</button><span class="extra-count" aria-live="polite">0</span><button type="button" data-extra-action="plus" aria-label="Zwiększ ilość: '+name+'">+</button></div></div></div>';
  }).join(''));
 }
-function extraCost(){return [...document.querySelectorAll('#detailExtras input:checked')].reduce((sum,el)=>sum+items.get(el.value)[3],0)}
-document.querySelector('#detailExtras').addEventListener('change',()=>refreshDetailQty());
+function extraCost(){let total=0;for(const [id,count] of detailExtraQuantities){const p=items.get(id);if(p&&!unavailable(p))total+=p[3]*count}return total}
+function changeExtraQuantity(id,action){
+ const extra=items.get(id),current=detailExtraQuantities.get(id)||0;
+ if(!extra||extra[6].category!=='extras'||unavailable(extra))return current;
+ const next=action==='select'?(current||1):action==='plus'?Math.min(99,current+1):action==='minus'?Math.max(0,current-1):current;
+ if(next)detailExtraQuantities.set(id,next);else detailExtraQuantities.delete(id);
+ return next;
+}
+document.querySelector('#detailExtras').addEventListener('click',e=>{
+ const button=e.target.closest('[data-extra-action]'),card=button?.closest('[data-extra-id]');
+ if(!card||!detailKey)return;
+ const count=changeExtraQuantity(card.dataset.extraId,button.dataset.extraAction);
+ card.dataset.count=String(count);
+ const select=card.querySelector('.extra-select'),stepper=card.querySelector('.extra-stepper'),hint=card.querySelector('.extra-select-hint');
+ select.setAttribute('aria-pressed',String(count>0));stepper.hidden=!count;hint.hidden=!!count;
+ card.querySelector('.extra-count').textContent=count;
+ stepper.querySelector('[data-extra-action="plus"]').disabled=count>=99;
+ if(count===0&&button.dataset.extraAction==='minus')select.focus({preventScroll:true});
+ else if(count>0&&button===hint&&document.activeElement===button)stepper.querySelector('[data-extra-action="plus"]').focus({preventScroll:true});
+ refreshDetailQty();
+});
 function cartTotal(){return Object.entries(cart).reduce((s,[k,n])=>s+(items.get(k)?.[3]||0)*n,0)}
 function renderCheckout(){
  if(!Object.keys(cart).length)return;drawerType='checkout';title.textContent='Zamówienie';
