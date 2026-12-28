@@ -1,5 +1,8 @@
 /* Shared browser cart, with published-catalog validation and stale-page protection. */
 (async()=>{
+ // Keep the selected palette on pages emitted by earlier generator deployments.
+ const applyTheme=()=>{try{const theme=localStorage.getItem('rolloni-theme');document.documentElement.dataset.theme=['mint','red','purple'].includes(theme)?theme:'mint'}catch{document.documentElement.dataset.theme='mint'}};
+ applyTheme();window.addEventListener('storage',e=>{if(e.key==='rolloni-theme'||e.key===null)applyTheme()});window.addEventListener('pageshow',applyTheme);
  const b=document.body,kind=b.dataset.seoKind,id=b.dataset.seoId;
  const root=new URL('.',document.currentScript?.src||document.querySelector('script[src*="seo-page-live.js"]').src);
  const key='atelier-cart',readCart=()=>{try{const x=JSON.parse(localStorage.getItem(key)||'{}');return x&&typeof x==='object'&&!Array.isArray(x)?x:{}}catch{return {}}};

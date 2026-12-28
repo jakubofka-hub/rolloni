@@ -294,7 +294,7 @@ document.querySelector('header .brand').addEventListener('click',resetSearch);
  const root=document.documentElement;
  const buttons=[...document.querySelectorAll('[data-theme-choice]')];
  function applyTheme(theme,persist=false){
-   const selected=theme==='red'?'red':'mint';
+   const selected=['mint','red','purple'].includes(theme)?theme:'mint';
    root.dataset.theme=selected;
    buttons.forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.themeChoice===selected)));
    if(persist)try{localStorage.setItem('rolloni-theme',selected)}catch{}

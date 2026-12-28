@@ -313,7 +313,7 @@ body{background:#fff;accent-color:var(--accent)}
   .product .product-photo .photo { transition: none; }
 }
 
-/* Brand palettes sampled from the ONI reference. Both retain white surfaces. */
+/* Brand palettes retain white surfaces. */
 :root {
   --theme-primary:#05796d;
   --theme-highlight:#04a398;
@@ -348,6 +348,22 @@ body{background:#fff;accent-color:var(--accent)}
   --theme-banner-dark:#54221c; --theme-banner-dark-mid:#54221ced; --theme-banner-dark-end:#54221c70;
   --theme-banner-alt:#863b2d; --theme-banner-alt-mid:#863b2ded; --theme-banner-alt-end:#863b2d70;
 }
+:root[data-theme="purple"] {
+  --theme-primary:#7440b5;
+  --theme-highlight:#8e54ce;
+  --theme-hover:#59308d;
+  --theme-fill:#e4d4f7;
+  --theme-fill-hover:#d8bff2;
+  --theme-soft:#f0e7fa;
+  --theme-tint:#faf6fe;
+  --theme-line:#e8dcf3;
+  --theme-ink:#583284;
+  --theme-muted:#78658e;
+  --theme-shadow:#7440b520;
+  --theme-banner:#633b92; --theme-banner-mid:#633b92ed; --theme-banner-end:#633b9270;
+  --theme-banner-dark:#3b255b; --theme-banner-dark-mid:#3b255bed; --theme-banner-dark-end:#3b255b70;
+  --theme-banner-alt:#7853a1; --theme-banner-alt-mid:#7853a1ed; --theme-banner-alt-end:#7853a170;
+}
 body{background:#fff}
 .utility-inner{gap:12px}
 .theme-switch{display:flex;align-items:center;gap:4px;padding:2px 4px;border:1px solid var(--line);border-radius:999px;background:#fff;flex:none;margin-left:auto}
@@ -357,6 +373,7 @@ body{background:#fff}
 .theme-switch button[aria-pressed="true"]::before{content:"✓"}
 .theme-switch button[data-theme-choice="mint"]{--swatch:#05796d}
 .theme-switch button[data-theme-choice="red"]{--swatch:#d93c2c}
+.theme-switch button[data-theme-choice="purple"]{--swatch:#7440b5}
 .theme-switch button:hover{background:var(--theme-tint)}
 .theme-switch button:focus-visible{outline:2px solid var(--theme-highlight);outline-offset:2px}
 .theme-switch--compact{display:none;margin:0}
@@ -374,7 +391,8 @@ body{background:#fff}
 }
 
 /* The mint logo uses the same transparent image and selectively recolors its reds. */
-:root:not([data-theme="red"]) .brand-logo{filter:url(#rolloni-mint-logo)}
+:root:not([data-theme="red"]):not([data-theme="purple"]) .brand-logo{filter:url(#rolloni-mint-logo)}
+:root[data-theme="purple"] .brand-logo,:root[data-theme="purple"] .seo-brand img{filter:url(#rolloni-purple-logo)}
 
 /* Red branding: neutral control surfaces, mint basket interaction. */
 :root[data-theme="red"] {
@@ -437,7 +455,7 @@ body{background:#fff}
   color:var(--basket-hover);
 }
 
-/* Neutral promotional artwork shared by both brand themes. */
+/* Neutral promotional artwork shared by all brand themes. */
 .promo-track .promo::after,
 .promo-track .p2::after,.promo-track .p3::after,
 .promo-track .p4::after,.promo-track .p5::after,.promo-track .p6::after {
