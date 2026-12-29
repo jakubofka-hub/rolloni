@@ -71,7 +71,7 @@ let favorites=readFavorites();
 function productImage(p){return contentStore.resolveImage(cms.settings,p[6].category==='extras'?'addon':'product',p[6].image)}
 function productPhotoClass(key,p){return productImage(p)?'photo cutout cms-image'+(p[6].image?'':' default-photo'):'photo photo-missing'}
 function photoMarkup(key,p,label=false){return '<div class="'+productPhotoClass(key,p)+'"'+(label?' role="img" aria-label="'+esc(p[0])+'"':'')+bgStyle(productImage(p))+'></div>'}
-function cardPhotoMarkup(key,p){return '<div class="product-photo">'+photoMarkup(key,p,true)+(p[6].newProduct?'<span class="product-tag">Nowość</span>':'')+'</div>'}
+function cardPhotoMarkup(key,p){const n=cartCountFor(p);return '<div class="product-photo">'+photoMarkup(key,p,true)+'<span class="cart-photo-overlay" aria-hidden="true"'+(n?'':' hidden')+'><span class="cart-photo-count"'+(n>=100?' data-wide':'')+'>'+n+'</span></span>'+(p[6].newProduct?'<span class="product-tag">Nowość</span>':'')+'</div>'}
 function unavailable(p){return !p[6].available}
 function cartCountFor(p){const n=cart[p[5]];return !unavailable(p)&&Number.isSafeInteger(n)&&n>0?n:0}
 function renderCardCart(p){const key=p[5],n=cartCountFor(p);return `<div class="card-cart-control" data-card-cart="${key}"><button type="button" class="add" data-add="${key}" ${n>0?'hidden':''} ${unavailable(p)?'disabled':''} aria-label="Dodaj ${esc(p[0])} do koszyka"><svg class="bag-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14l2 13H3L5 8Z"/><path d="M9 10V6a3 3 0 0 1 6 0v4"/></svg><span class="add-label">${unavailable(p)?'Niedostępne':'Do koszyka'}</span></button><div class="card-quantity" ${n>0?'':'hidden'} role="group" aria-label="W koszyku"><button type="button" data-qty="${key}" data-delta="-1" aria-label="Zmniejsz ilość">−</button><span class="card-quantity-value" aria-live="polite">${n}</span><button type="button" data-qty="${key}" data-delta="1" aria-label="Zwiększ ilość">+</button></div></div>`}
@@ -81,6 +81,8 @@ function updateCardControls(){
   const n=cartCountFor(p),add=control.querySelector('[data-add]'),quantity=control.querySelector('.card-quantity'),value=quantity.querySelector('.card-quantity-value');
   const focus=document.activeElement,wasAdd=focus===add,wasQuantity=quantity.contains(focus);
   add.hidden=n>0;quantity.hidden=n===0;if(value.textContent!==String(n))value.textContent=n;
+  const overlay=control.closest('.product')?.querySelector('.cart-photo-overlay'),badge=overlay?.querySelector('.cart-photo-count');
+  if(overlay&&badge){overlay.hidden=n===0;if(badge.textContent!==String(n))badge.textContent=n;badge.toggleAttribute('data-wide',n>=100)}
   if(n>0&&wasAdd)quantity.querySelector('[data-delta="1"]').focus({preventScroll:true});
   if(n===0&&wasQuantity&&!add.disabled)add.focus({preventScroll:true});
  }

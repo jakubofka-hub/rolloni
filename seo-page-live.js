@@ -8,7 +8,7 @@
  // Older published HTML may still contain the original placeholder glyph.
  for(const node of document.querySelectorAll('.bag-icon,.seo-cart-link span[aria-hidden="true"]'))if(node.textContent.trim()==='▱')node.outerHTML='<svg class="bag-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14l2 13H3L5 8Z"/><path d="M9 10V6a3 3 0 0 1 6 0v4"/></svg>';
  const themeSheet=[...document.querySelectorAll('link[rel="stylesheet"]')].find(x=>new URL(x.href).pathname.endsWith('/style.css'));
- if(themeSheet&&themeSheet.href!==new URL('style.css?v=40',root).href)themeSheet.href=new URL('style.css?v=40',root).href;
+ if(themeSheet&&themeSheet.href!==new URL('style.css?v=41',root).href)themeSheet.href=new URL('style.css?v=41',root).href;
  const key='atelier-cart',readCart=()=>{try{const x=JSON.parse(localStorage.getItem(key)||'{}');return x&&typeof x==='object'&&!Array.isArray(x)?x:{}}catch{return {}}};
  let renderControls=()=>{};
  const count=()=>{const n=Object.values(readCart()).reduce((a,v)=>a+(Number.isInteger(v)&&v>0?v:0),0);document.querySelectorAll('[data-seo-cart-count]').forEach(x=>x.textContent=n);renderControls()};
@@ -24,7 +24,7 @@
  if(!window.RolloniI18n){
   const loadScript=name=>new Promise((resolve,reject)=>{const script=document.createElement('script');script.src=new URL(name,root).href;script.onload=resolve;script.onerror=reject;document.head.append(script)});
   try{await loadScript('i18n-dictionary.js?v=12');await loadScript('i18n.js?v=3');
-    if(!themeSheet){const css=document.createElement('link');css.rel='stylesheet';css.href=new URL('style.css?v=40',root).href;document.head.insertBefore(css,document.querySelector('link[href*="seo-pages.css"]'));}
+    if(!themeSheet){const css=document.createElement('link');css.rel='stylesheet';css.href=new URL('style.css?v=41',root).href;document.head.insertBefore(css,document.querySelector('link[href*="seo-pages.css"]'));}
   }catch(err){console.warn('Language resources unavailable:',err.message)}
  }
  window.RolloniI18n?.setCatalog(r.content.settings.localeTranslations);
@@ -72,6 +72,12 @@
    step.append(node);
   }
   control.append(step);
+  const photo=a.closest('.seo-card')?.querySelector('.seo-photo');
+  if(photo){
+   const wrap=document.createElement('span');wrap.className='seo-photo-wrap';photo.before(wrap);wrap.append(photo);
+   const overlay=document.createElement('span');overlay.className='cart-photo-overlay';overlay.hidden=true;overlay.setAttribute('aria-hidden','true');
+   const badge=document.createElement('span');badge.className='cart-photo-count';badge.textContent='0';overlay.append(badge);wrap.append(overlay);
+  }
  }
  const orderButton=kind==='product'?document.querySelector('.seo-order .seo-button'):null;
  let orderStatus;if(orderButton){orderStatus=document.createElement('small');orderStatus.className='seo-cart-status';orderStatus.hidden=true;orderButton.append(orderStatus)}
@@ -81,6 +87,8 @@
    const n=quantityFor(cart,control.dataset.seoCart),a=control.querySelector('[data-seo-add]'),step=control.querySelector('.card-quantity'),value=step.querySelector('.card-quantity-value');
    const focus=document.activeElement,wasAdd=focus===a,wasStep=step.contains(focus);
    a.hidden=n>0;step.hidden=!n;if(value.textContent!==String(n))value.textContent=n;
+   const overlay=control.closest('.seo-card')?.querySelector('.cart-photo-overlay'),badge=overlay?.querySelector('.cart-photo-count');
+   if(overlay&&badge){overlay.hidden=!n;if(badge.textContent!==String(n))badge.textContent=n;badge.toggleAttribute('data-wide',n>=100)}
    if(n&&wasAdd)step.querySelector('[data-delta="1"]').focus({preventScroll:true});
    if(!n&&wasStep)a.focus({preventScroll:true});
   }

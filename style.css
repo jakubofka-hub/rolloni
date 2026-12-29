@@ -733,3 +733,16 @@ html[data-view="favorites"] #catalogPage,#catalogPage[hidden],#favoritesPage[hid
 @media (max-width:560px){.product .product-actions{min-width:0;flex:1}.product .card-quantity{grid-template-columns:24px minmax(17px,1fr) 24px}}
 
 @media (max-width:360px){.product .product-bottom{flex-direction:column;align-items:stretch;gap:4px}.product .product-actions{margin-left:0;justify-content:space-between}.product .card-cart-control{flex:1;min-width:0}}
+
+/* Selected dish: soft photo tint and a central quantity badge. */
+.cart-photo-overlay{position:absolute;inset:0;display:grid;place-items:center;container-type:inline-size;background:rgba(78,39,89,.18);z-index:1;pointer-events:none;border-radius:inherit}
+.cart-photo-overlay[hidden]{display:none!important}
+.cart-photo-count{display:grid;place-items:center;width:44px;width:clamp(34px,18cqw,64px);aspect-ratio:1;border-radius:50%;background:var(--theme-primary);color:#fff;font-size:24px;font-size:clamp(18px,9cqw,34px);line-height:1;font-weight:750;font-variant-numeric:tabular-nums}
+.cart-photo-count[data-wide]{font-size:15px;font-size:clamp(13px,5.8cqw,23px)}
+.seo-photo-wrap{display:block;position:relative;overflow:hidden;border-radius:12px}
+.seo-page[data-seo-kind=product] .seo-card .seo-photo-wrap{border-radius:8px}
+.card-quantity{background:var(--theme-soft);color:var(--theme-primary);border:1px solid var(--theme-primary)}
+.card-quantity button{min-height:34px}
+.card-quantity button:hover,.card-quantity button:active{background:var(--theme-fill)}
+.card-quantity button:focus-visible{outline:2px solid var(--theme-primary)}
+@media(max-width:560px){.card-quantity button{min-height:30px}}
